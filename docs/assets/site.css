@@ -247,6 +247,12 @@ tr:last-child > * { border-bottom: 1px solid var(--line); }
 }
 
 .venue-map { border: 1px solid var(--line); background: var(--paper); }
+.venue-google-map {
+  display: block;
+  width: 100%;
+  height: clamp(250px, 58vw, 350px);
+  border: 0;
+}
 .venue-map-image { position: relative; }
 .venue-map-image img { width: 100%; }
 .venue-pin {
@@ -279,8 +285,7 @@ tr:last-child > * { border-bottom: 1px solid var(--line); }
   text-transform: none;
   letter-spacing: normal;
 }
-.venue-map figcaption small { display: block; margin-top: 2px; color: var(--muted); }
-.venue-map figcaption a { padding-block: 2px; }
+.venue-map-credit { display: block; padding: 4px 12px 0; color: var(--muted); }
 .map-links, .visit-links { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .map-links { margin-top: 4px; margin-bottom: 24px; }
 .map-links .action { min-width: 7.5rem; }

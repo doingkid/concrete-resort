@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """CONCRETE RESORT static site generator. Python stdlib only, no dependencies.
 Reads data/events.json + site.config.json, writes docs/ (GitHub Pages source)."""
-import json, html, os, shutil
+import html
+import json
+import shutil
 from urllib.parse import urlparse
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,37 +23,8 @@ VENUE_IG = "https://www.instagram.com/shake_and_bake.open_air/"
 WEEK_JA = ["月", "火", "水", "木", "金", "土", "日"]
 WEEK_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
-CSS = """
-:root{--green:#173f2c;--cream:#f4ecd9;--orange:#e07b2a;--ink:#22201b;--muted:#6b6353;--line:#ddd0b4}
-*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);
-font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.9}
-header{background:var(--green);color:var(--cream);padding:56px 24px 48px;position:relative;overflow:hidden}
-header .sun{position:absolute;right:-70px;top:-70px;width:280px;height:280px;border-radius:50%;
-background:radial-gradient(circle at 40% 40%,#f2b04e,#e07b2a 60%,#c95a3a)}
-.wrap{max-width:780px;margin:0 auto;padding:0 24px;position:relative}
-.kicker{letter-spacing:.35em;font-size:12px;color:var(--orange);font-weight:700;margin:0}
-h1{font-size:clamp(38px,8.5vw,68px);line-height:1.05;margin:10px 0;letter-spacing:.01em}
-.lead{font-size:18px;margin:0}
-.badge{display:inline-block;border:2px solid var(--cream);border-radius:999px;padding:2px 14px;font-size:13px;margin-top:18px}
-main{padding:40px 0 72px}
-h2{font-size:15px;letter-spacing:.25em;color:var(--orange);margin:52px 0 14px}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{width:32%;color:var(--muted);font-weight:600;white-space:nowrap}
-a{color:inherit;text-underline-offset:3px}
-.event-list{list-style:none;margin:0;padding:0}
-.event-list li{border-bottom:1px solid var(--line);padding:14px 4px}
-.event-list .d{font-weight:700;font-size:17px}
-.event-list .g{color:var(--muted);font-size:14px}
-.note{color:var(--muted);font-size:14px}
-nav.lang{font-size:13px;margin-bottom:8px}
-nav.lang a{color:var(--cream)}
-footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--muted);font-size:14px}
-.circle{width:150px;height:150px;border-radius:50%;margin:8px 0 4px;
-background:linear-gradient(180deg,#f6c453 0%,#e07b2a 45%,#b84a5e 75%,#173f2c 100%)}
-"""
-
-def esc(s): return html.escape(str(s), quote=True)
+def esc(value):
+    return html.escape(str(value), quote=True)
 
 def iso(dt_date, hhmm):
     h, m = map(int, hhmm.split(":"))
@@ -93,13 +66,101 @@ def event_jsonld(e, lang):
         "isAccessibleForFree": True,
     }
 
+# Artwork is optional. Match by both date and source post so it can never be
+# attached to another edition by a data correction or a new Instagram import.
+FLYERS = {
+    "2025-03-22": "DGZwfNvJDf9",
+    "2025-04-26": "DI1BfPazhd-",
+    "2025-06-14": "DKDmKZsThQA",
+    "2025-11-23": "DRENy06EUW4",
+}
+TODAY = datetime.now(timezone(timedelta(hours=9))).date()
+MAP = "https://www.google.com/maps/search/?api=1&query=SHAKE%26BAKE+%E4%B8%89%E5%B3%B6"
+
+
+def translated(lang, ja, en):
+    return ja if lang == "ja" else en
+
+
+def localized(lang, path):
+    return f"/en{path}" if lang == "en" else path
+
+
+def direction():
+    return '<span aria-hidden="true">↗</span>'
+
+
+def action(url, label, extra=""):
+    return f'<a class="action {extra}" href="{esc(url)}">{esc(label)} {direction()}</a>'
+
+
+def issue_path(e, lang):
+    return localized(lang, f"/events/{e['date']}/")
+
+
+def flyer_for(e):
+    code = FLYERS.get(e["date"])
+    if code and any(urlparse(url).path.rstrip("/") == f"/p/{code}" for url in e["instagram"]):
+        return f"/assets/prints/{e['date']}.webp"
+    return None
+
+
+def flyer_image(e, lang, eager=False):
+    description = translated(lang, "開催フライヤー", "event flyer")
+    loading = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    return (
+        f'<img src="{flyer_for(e)}" width="800" height="1000" '
+        f'alt="{esc(e["date"] + " CONCRETE RESORT " + description)}" '
+        f'{loading} decoding="async">'
+    )
+
+
+def nav(lang, path, alt):
+    items = [
+        ("/", "Home"),
+        ("/events/", "Archive"),
+        ("/about/", "About"),
+    ]
+    links = []
+    for relative, label in items:
+        href = localized(lang, relative)
+        current = ' aria-current="page"' if href == path else ""
+        links.append(f'<a href="{href}"{current}>{label}</a>')
+    other = "en" if lang == "ja" else "ja"
+    other_label = "EN" if lang == "ja" else "日本語"
+    other_name = "English" if lang == "ja" else "日本語"
+    return f"""<a class="skip" href="#main">{translated(lang, "本文へ移動", "Skip to content")}</a>
+<header class="site-head"><div class="shell site-head-inner">
+<a class="brand" href="{localized(lang, "/")}" aria-label="CONCRETE RESORT">{'CONCRETE<br>RESORT'}</a>
+<nav aria-label="{translated(lang, "メインナビゲーション", "Main navigation")}">
+{''.join(links)}
+<a class="language" href="{alt}" hreflang="{other}" lang="{other}" aria-label="{other_name}">{other_label}</a>
+</nav>
+</div></header>"""
+
+
+def footer(lang):
+    return f"""<footer class="site-footer"><div class="shell">
+<div class="footer-top">
+<a class="footer-brand" href="{localized(lang, "/")}">CONCRETE RESORT</a>
+<div class="footer-links">
+<a href="{IG}">Instagram {direction()}</a>
+<a href="{VENUE_IG}">SHAKE&amp;BAKE {direction()}</a>
+</div></div>
+<p class="footer-note">With love and respect to the source - bridge</p>
+</div></footer>"""
+
+
 def page(lang, path, title, desc, body, jsonld=None):
-    alt = path.replace("/en/", "/", 1) if lang == "en" else ("/en" + path if path != "/" else "/en/")
+    alt = path[3:] if lang == "en" else "/en" + path
+    lang_switch = localized("en" if lang == "ja" else "ja", "/") if path == "/404.html" else alt
+    body = nav(lang, path, lang_switch) + f'<main id="main">{body}</main>' + footer(lang)
+    if PREFIX:
+        body = body.replace('href="/', f'href="{PREFIX}/').replace('src="/', f'src="{PREFIX}/')
     ld = ""
     if jsonld:
-        ld = '<script type="application/ld+json">' + json.dumps(jsonld, ensure_ascii=False) + "</script>"
-    if PREFIX:
-        body = body.replace('href="/', f'href="{PREFIX}/')
+        payload = json.dumps(jsonld, ensure_ascii=False).replace("<", r"\u003c")
+        ld = f'<script type="application/ld+json">{payload}</script>'
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
 <head>
@@ -108,15 +169,16 @@ def page(lang, path, title, desc, body, jsonld=None):
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{BASE}{path}">
-<link rel="alternate" hreflang="ja" href="{BASE}{path if lang=='ja' else alt}">
-<link rel="alternate" hreflang="en" href="{BASE}{path if lang=='en' else alt}">
+<link rel="alternate" hreflang="ja" href="{BASE}{path if lang == 'ja' else alt}">
+<link rel="alternate" hreflang="en" href="{BASE}{path if lang == 'en' else alt}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{BASE}{path}">
-<meta property="og:locale" content="{'ja_JP' if lang=='ja' else 'en_US'}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23173f2c'/%3E%3Ccircle cx='50' cy='50' r='30' fill='%23e07b2a'/%3E%3C/svg%3E">
-<style>{CSS}</style>
+<meta property="og:locale" content="{'ja_JP' if lang == 'ja' else 'en_US'}">
+<link rel="icon" href="{PREFIX}/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="{PREFIX}/assets/barlow-condensed-bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="{PREFIX}/assets/site.css">
 {ld}
 </head>
 <body>
@@ -125,278 +187,297 @@ def page(lang, path, title, desc, body, jsonld=None):
 </html>
 """
 
-def header(lang, h1, lead, badge):
-    alt_label, alt_href = ("English", "/en/") if lang == "ja" else ("日本語", "/")
-    return f"""<header><div class="sun"></div><div class="wrap">
-<nav class="lang"><a href="{alt_href}">{alt_label}</a></nav>
-<p class="kicker">MISHIMA, SHIZUOKA — DJ EVENT</p>
-<h1>{h1}</h1><p class="lead">{lead}</p>
-<span class="badge">{badge}</span>
-</div></header>"""
 
-def footer(lang):
-    if lang == "ja":
-        return f"""<footer><div class="wrap">CONCRETE RESORT — 三島・SHAKE&amp;BAKE 3F<br>
-Instagram: <a href="{IG}">@concrete_resort</a> ／ 会場: <a href="{VENUE_IG}">@shake_and_bake.open_air</a><br>
-<span class="note">With love and respect to the source - bridge</span></div></footer>"""
-    return f"""<footer><div class="wrap">CONCRETE RESORT — SHAKE&amp;BAKE 3F, Mishima<br>
-Instagram: <a href="{IG}">@concrete_resort</a> / Venue: <a href="{VENUE_IG}">@shake_and_bake.open_air</a><br>
-<span class="note">With love and respect to the source - bridge</span></div></footer>"""
+def date_label(e, lang):
+    day = date.fromisoformat(e["date"])
+    weekday = (WEEK_JA if lang == "ja" else WEEK_EN)[day.weekday()]
+    return f'<time datetime="{day}">{day:%Y.%m.%d}</time> <span>{weekday}</span>'
 
-def event_rows(lang, limit=None):
+
+def next_section(lang, upcoming):
+    label = translated(lang, "次回開催", "Next event")
+    if upcoming:
+        date_display = date_label(upcoming, lang)
+        description = f'{disp_time(upcoming)} · SHAKE&amp;BAKE 3F'
+        call = action(issue_path(upcoming, lang), translated(lang, "開催詳細", "Event details"))
+    else:
+        date_display = translated(lang, "日程は未発表", "Date to be announced")
+        description = translated(lang, "通常は第3日曜 15:00–21:00", "Usually on the third Sunday, 15:00–21:00")
+        call = action(IG, "Instagram")
+    return f"""<section class="next-slot" aria-labelledby="next-heading">
+<h2 id="next-heading" class="label">{label}</h2>
+<p class="next-title">{date_display}</p>
+<p class="next-time">{description}</p>
+{call}
+</section>"""
+
+
+def poster(e, lang, hero=False):
+    art = flyer_image(e, lang, eager=hero)
+    title = translated(lang, "フライヤーを見る", "View this edition")
+    caption = translated(lang, "過去のフライヤー", "From the archive") if hero else title
+    return f"""<figure class="poster{' hero-poster' if hero else ''}">
+<a class="poster-art" href="{issue_path(e, lang)}">{art}</a>
+<figcaption><time datetime="{e['date']}">{e['date'].replace('-', '.')}</time>
+<a href="{issue_path(e, lang)}">{caption} {direction()}</a></figcaption>
+</figure>"""
+
+
+def heading(label, title):
+    return f'<div class="section-head"><p class="label">{label}</p><h2>{title}</h2></div>'
+
+
+def archive_rows(past, lang):
     rows = []
-    for e in events[:limit]:
-        d = date.fromisoformat(e["date"])
-        wk = WEEK_JA[d.weekday()] if lang == "ja" else WEEK_EN[d.weekday()]
-        prefix = "/en" if lang == "en" else ""
-        title = e.get("title", "")
-        rows.append(f'<li><a class="d" href="{prefix}/events/{e["date"]}/">{e["date"]} ({wk}) {disp_time(e)}</a>'
-                    + (f' <span>{esc(title)}</span>' if title else "")
-                    + f'<br><span class="g">{esc(guests_text(e, lang))}</span></li>')
+    for e in past:
+        names = guests_text(e, lang)
+        title = e.get("title") or names or "CONCRETE RESORT"
+        lineup = f'<span class="row-lineup">{esc(names)}</span>' if names and names != title else ""
+        rows.append(f"""<li><a class="event-row" href="{issue_path(e, lang)}">
+<span class="row-date">{date_label(e, lang)}</span>
+<span class="row-title"><strong>{esc(title)}</strong>{lineup}</span>
+<span class="row-time">{disp_time(e)}</span>{direction()}</a></li>""")
     return '<ul class="event-list">' + "\n".join(rows) + "</ul>"
 
 
-def next_event():
-    today = date.today()
-    future = [e for e in events if date.fromisoformat(e["date"]) >= today]
-    return min(future, key=lambda e: e["date"]) if future else None
+def table(rows):
+    return '<table>' + "".join(f'<tr><th scope="row">{k}</th><td>{v}</td></tr>' for k, v in rows) + '</table>'
 
-def next_section(lang):
-    e = next_event()
-    if lang == "ja":
-        if e:
-            d = date.fromisoformat(e["date"]); wk = WEEK_JA[d.weekday()]
-            return (f'<h2>次回開催</h2><p><a class="d" href="/events/{e["date"]}/">'
-                    f'{e["date"]}（{wk}）{disp_time(e)}</a> SHAKE&amp;BAKE 3F<br>'
-                    f'<span class="g">{esc(guests_text(e,"ja"))}</span><br>'
-                    'エントランスフリー／ドネーション歓迎、予約不要、キャッシュオン。</p>')
-        return ('<h2>次回開催</h2><p>原則 <strong>毎月第3日曜日 15:00–21:00</strong>、SHAKE&amp;BAKE 3Fで開催します。'
-                'エントランスフリー／ドネーション歓迎、予約不要、キャッシュオン。'
-                f'特別回や変更はInstagram <a href="{IG}">@concrete_resort</a> で告知します。</p>')
-    if e:
-        d = date.fromisoformat(e["date"]); wk = WEEK_EN[d.weekday()]
-        return (f'<h2>NEXT EVENT</h2><p><a class="d" href="/en/events/{e["date"]}/">'
-                f'{e["date"]} ({wk}) {disp_time(e)}</a> at SHAKE&amp;BAKE 3F<br>'
-                f'<span class="g">{esc(guests_text(e,"en"))}</span><br>'
-                'Entrance Free / Donation Welcome, no reservation, pay-as-you-go drinks.</p>')
-    return ('<h2>NEXT EVENT</h2><p>Held in principle on the <strong>third Sunday of every month, 15:00–21:00</strong> '
-            'at SHAKE&amp;BAKE 3F. Entrance Free / Donation Welcome, no reservation, pay-as-you-go drinks. '
-            f'Special editions are announced on Instagram <a href="{IG}">@concrete_resort</a>.</p>')
 
-def top_ja():
-    faq = [
-        ("CONCRETE RESORTはいつ開催されますか？", "原則毎月第3日曜日の15:00から21:00です。特別回や変更がある場合はInstagram（@concrete_resort）で告知します。"),
-        ("予約は必要ですか？料金はいくらですか？", "予約は不要です。エントランスフリー（ドネーション歓迎）で、飲食はキャッシュオン（その都度払い）です。"),
-        ("会場はどこですか？", "SHAKE&BAKE（シェイクアンドベイク）、静岡県三島市本町6-6 グリッドビルの3階です。伊豆箱根鉄道駿豆線・三島広小路駅から徒歩約4分です。"),
-        ("一人でも行けますか？", "はい。ソファでくつろぐスタイルなので、一人でふらっと寄るのに向いています。"),
+def visit_rows(lang, event=None):
+    ja = lang == "ja"
+    place = "SHAKE&amp;BAKE 3F<br>" + VENUE["address" if ja else "address_en"]
+    walk = translated(lang, "三島広小路駅から徒歩約4分（伊豆箱根鉄道駿豆線）", "About 4 minutes on foot from Mishima-Hirokoji Station (Izuhakone Railway Sunzu Line)")
+    regular = translated(lang, "原則 毎月第3日曜日 15:00–21:00", "Usually on the third Sunday of every month, 15:00–21:00")
+    price = translated(
+        lang,
+        "エントランスフリー／ドネーション歓迎<br>飲食はキャッシュオン（その都度払い）",
+        "Entrance Free / Donation Welcome<br>Pay-as-you-go drinks (cash-on)",
+    )
+    return [
+        (translated(lang, "開催", "When"), f'{date_label(event, lang)} · {disp_time(event)}' if event else regular),
+        (translated(lang, "会場", "Venue"), place),
+        (translated(lang, "アクセス", "Getting here"), walk),
+        (translated(lang, "料金", "Admission"), price),
+        (translated(lang, "予約", "Reservation"), translated(lang, "不要", "Not required")),
+        (translated(lang, "ホスト", "Hosts"), "Nakkason / Noby"),
     ]
-    ld = {"@context": "https://schema.org", "@graph": [
-        {"@type": "Organization", "name": "CONCRETE RESORT", "alternateName": "コンクリートリゾート",
-         "url": BASE + "/", "sameAs": [IG], "foundingDate": "2024-11",
-         "description": "静岡県三島市のSHAKE&BAKE 3Fで原則毎月第3日曜日15:00-21:00に開催される、ソファでのんびりお酒を飲むDJイベント。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。"},
-        {"@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}]}
-    body = header("ja", "CONCRETE<br>RESORT", "ソファでのんびりお酒を飲むDJイベント。",
-                  "原則 毎月第3日曜 15:00–21:00 ／ ENTRANCE FREE")
-    body += f"""<main><div class="wrap">
-<div class="circle" aria-hidden="true"></div>
-{next_section('ja')}
-<p>CONCRETE RESORT（コンクリートリゾート）は、静岡県三島市のSHAKE&amp;BAKE 3Fで開かれる月1回のDJイベントです。2024年11月に、普段は開放されていない3階を知ってもらうための定期営業イベントとして始まりました。</p>
-<p>クラブのように踊る場所ではなく、ソファに座ってゆったりした選曲をBGMに、お酒やコーヒーを楽しむ場所です。日曜の昼下がりにふらっと一杯、散歩の途中や夕飯前の寄り道にも。少しだけ寄るのも、長居するのも歓迎です。回によってゲストDJ・セレクターを招いたり、オープンデッキで飛び込み参加を受け付けたりします。</p>
-<h2>基本情報</h2>
-<table>
-<tr><th>開催</th><td>原則 毎月第3日曜日 15:00–21:00</td></tr>
-<tr><th>会場</th><td>SHAKE&amp;BAKE（シェイクアンドベイク）— グリッドビルの3階<br>{VENUE['address']}</td></tr>
-<tr><th>アクセス</th><td>伊豆箱根鉄道駿豆線・三島広小路駅から徒歩約4分</td></tr>
-<tr><th>料金</th><td>エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）<br>飲食はキャッシュオン（その都度払い）</td></tr>
-<tr><th>予約</th><td>不要</td></tr>
-<tr><th>ホスト</th><td>Nakkason、Noby</td></tr>
-</table>
-<p class="note">特別回や開催日時の変更がある場合はInstagramで告知します。最新情報は <a href="{IG}">@concrete_resort</a> をご確認ください。</p>
-<h2>開催アーカイブ</h2>
-{event_rows('ja', 8)}
-<p><a href="/events/">すべての開催回を見る</a> ／ <a href="/about/">CONCRETE RESORTとは</a></p>
-<h2>よくある質問</h2>
-{''.join(f'<p><strong>{esc(q)}</strong><br>{esc(a)}</p>' for q, a in faq)}
-<h2>リンク</h2>
-<p>Instagram（最新情報）: <a href="{IG}">@concrete_resort</a><br>
-会場 SHAKE&amp;BAKE: <a href="{VENUE_IG}">@shake_and_bake.open_air</a></p>
-</div></main>""" + footer("ja")
-    return page("ja", "/", "CONCRETE RESORT | 三島・SHAKE&BAKE 3FのDJイベント",
-                "CONCRETE RESORT（コンクリートリゾート）は静岡県三島市のSHAKE&BAKE 3Fで原則毎月第3日曜日15:00–21:00に開催される、ソファでのんびりお酒を飲むDJイベント。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。",
-                body, ld)
 
-def top_en():
-    faq = [
+
+def room_photo(lang):
+    desc = translated(lang, "SHAKE&BAKE 3Fのソファ席", "Sofas at SHAKE&BAKE 3F")
+    credit = translated(lang, "2025年3月の公式フライヤーより", "From the March 2025 event flyer")
+    return f"""<figure class="room-photo">
+<img src="/assets/room.webp" alt="{esc(desc)}" width="1009" height="257" loading="lazy" decoding="async">
+<figcaption><span>SHAKE&amp;BAKE 3F</span><a href="https://www.instagram.com/p/DGZwfNvJDf9/">{credit} {direction()}</a></figcaption>
+</figure>"""
+
+
+def home_page(lang):
+    ja = lang == "ja"
+    title = translated(lang, "CONCRETE RESORT | 三島・SHAKE&BAKE 3FのDJイベント",
+                       "CONCRETE RESORT | DJ event at SHAKE&BAKE 3F, Mishima")
+    desc = translated(
+        lang,
+        "CONCRETE RESORT（コンクリートリゾート）は静岡県三島市のSHAKE&BAKE 3Fで原則毎月第3日曜日15:00–21:00に開催される、ソファでのんびりお酒を飲むDJイベント。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。",
+        "CONCRETE RESORT is a relaxed monthly DJ event at SHAKE&BAKE 3F in Mishima, Shizuoka, held in principle on the third Sunday monthly, 15:00-21:00. No reservation, free entrance, donations welcome, pay-as-you-go drinks.",
+    )
+    faq = home_faq(lang)
+    organization = {
+        "@type": "Organization", "name": "CONCRETE RESORT", "url": BASE + localized(lang, "/"),
+        "sameAs": [IG], "foundingDate": "2024-11",
+        "description": translated(
+            lang,
+            '静岡県三島市のSHAKE&BAKE 3Fで原則毎月第3日曜日15:00-21:00に開催される、ソファでのんびりお酒を飲むDJイベント。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。',
+            'A relaxed monthly DJ event at SHAKE&BAKE 3F in Mishima, Shizuoka, Japan, held in principle on the third Sunday of every month, 15:00-21:00. No reservation needed, free entrance, donations welcome, pay-as-you-go drinks.',
+        ),
+    }
+    if ja:
+        organization["alternateName"] = "コンクリートリゾート"
+    jsonld = {"@context": "https://schema.org", "@graph": [
+        organization,
+        {"@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in faq
+        ]},
+    ]}
+    past = [e for e in events if e["date"] < TODAY.isoformat()]
+    upcoming = next((e for e in reversed(events) if e["date"] >= TODAY.isoformat()), None)
+    illustrated = [e for e in past if flyer_for(e)]
+    hero = poster(illustrated[0], lang, hero=True) if illustrated else ""
+    archive_link = action(localized(lang, "/events/"), translated(lang, "すべての開催回", "All editions"))
+    about_link = action(localized(lang, "/about/"), translated(lang, "イベントについて", "About the event"))
+    map_link = action(MAP, translated(lang, "地図を開く", "Open map"))
+    tagline = translated(lang, "ソファでのんびりお酒を飲む、三島のDJイベント。",
+                         "A DJ gathering for slow afternoons, a sofa and a drink.")
+    intro = translated(
+        lang,
+        "静岡県三島市、SHAKE&amp;BAKEの3階。ふらっと一杯だけでも、ソファでゆっくり選曲を楽しんでも。NakkasonとNobyがホストを務め、回によってゲストDJやオープンデッキを迎えます。",
+        "Upstairs at SHAKE&amp;BAKE in Mishima, Shizuoka. Stop in for a drink or settle into a sofa and listen for a while. Nakkason and Noby host, with guest selectors and open decks on some editions.",
+    )
+    archive = heading("Archive", translated(lang, "開催アーカイブ", "Past editions"))
+    visit = heading("Visit", translated(lang, "会場とアクセス", "Venue &amp; access"))
+    questions = heading("FAQ", translated(lang, "よくある質問", "Good to know"))
+    faq_html = "".join(f"<div><dt>{esc(q)}</dt><dd>{esc(a)}</dd></div>" for q, a in faq)
+    body = f"""<section class="hero"><div class="shell hero-grid{' has-poster' if hero else ''}">
+<div class="hero-copy">
+<p class="label hero-place">Mishima, Shizuoka · SHAKE&amp;BAKE 3F</p>
+<h1 class="wordmark" lang="en">CONCRETE <span>RESORT</span></h1>
+<p class="tagline">{tagline}</p>
+<p class="admission" lang="en">Entrance Free / Donation Welcome</p>
+</div>
+{next_section(lang, upcoming)}
+{hero}
+</div></section>
+<section class="shell archive-section">
+<div class="section-bar">{archive}{archive_link}</div>
+{archive_rows(past[:5], lang)}
+</section>
+<section class="visit-section"><div class="shell visit-grid">
+<div>{visit}<p class="intro">{intro}</p>{about_link}{room_photo(lang)}</div>
+<div>{table(visit_rows(lang))}{map_link}</div>
+</div></section>
+<section class="shell faq-section">
+{questions}<dl class="faq">{faq_html}</dl>
+</section>"""
+    return page(lang, localized(lang, "/"), title, desc, body, jsonld)
+
+
+def page_intro(title, subtitle, label=""):
+    return f"""<header class="page-intro"><div class="shell">
+{f'<p class="label">{label}</p>' if label else ''}
+<h1>{title}</h1><p class="intro-subtitle">{subtitle}</p>
+</div></header>"""
+
+
+def events_index(lang):
+    title = translated(lang, "開催アーカイブ | CONCRETE RESORT", "Archive | CONCRETE RESORT")
+    desc = translated(lang, "CONCRETE RESORT（三島・SHAKE&BAKE 3F）の過去の開催回一覧。原則毎月第3日曜15:00–21:00、エントランスフリー、ドネーション歓迎。",
+                      "Archive of CONCRETE RESORT editions at SHAKE&BAKE 3F, Mishima. Third Sunday monthly, 15:00-21:00, free entrance, donations welcome.")
+    past = [e for e in events if e["date"] < TODAY.isoformat()]
+    upcoming = [e for e in events if e["date"] >= TODAY.isoformat()]
+    illustrated = [e for e in past if flyer_for(e)]
+    group = ""
+    if upcoming:
+        group = heading("Upcoming", translated(lang, "今後の開催", "Upcoming dates")) + archive_rows(upcoming, lang)
+    years = sorted({e["date"][:4] for e in past}, reverse=True)
+    for year in years:
+        group += f'<section class="year"><h2>{year}</h2>{archive_rows([e for e in past if e["date"].startswith(year)], lang)}</section>'
+    gallery = ""
+    if illustrated:
+        gallery = (
+            '<section class="print-section"><div class="shell">'
+            + heading("Print archive", translated(lang, "フライヤー", "Flyers"))
+            + '<div class="print-grid">' + "".join(poster(e, lang) for e in illustrated)
+            + "</div></div></section>"
+        )
+    subtitle = translated(lang, "2024年11月の初回からの開催記録。", "Every edition since November 2024.")
+    regular = translated(lang, "エントランスフリー／ドネーション歓迎", "Entrance Free / Donation Welcome")
+    archive_label = translated(lang, "開催アーカイブ", "Archive")
+    body = page_intro(archive_label, subtitle)
+    body += f'<div class="shell archive-index">{group}<p class="note">{regular}</p></div>{gallery}'
+    return page(lang, localized(lang, "/events/"), title, desc, body)
+
+
+def about_page(lang):
+    title = translated(lang, "CONCRETE RESORTとは | 三島・SHAKE&BAKE 3FのDJイベント",
+                       "About | CONCRETE RESORT, Mishima")
+    desc = translated(
+        lang,
+        "CONCRETE RESORT（コンクリートリゾート）とは: 2024年11月開始、三島・SHAKE&BAKE 3Fで原則毎月第3日曜15:00–21:00開催の、ソファでのんびりお酒を飲むDJイベント。ホストNakkason/Noby、エントランスフリー、ドネーション歓迎。",
+        "About CONCRETE RESORT: a relaxed monthly DJ event at SHAKE&BAKE 3F, Mishima, since November 2024. Third Sunday monthly 15:00-21:00, hosted by Nakkason and Noby, free entrance, donations welcome.",
+    )
+    lead = translated(lang, "ソファでのんびりお酒を飲むDJイベント。", "A relaxed DJ gathering in Mishima, Shizuoka.")
+    intro = translated(
+        lang,
+        "CONCRETE RESORT（コンクリートリゾート）は、静岡県三島市のSHAKE&amp;BAKE 3Fで開かれる月1回のDJイベントです。踊っても、ソファに座ってゆったりした選曲をBGMにお酒やコーヒーを楽しんでも。日曜の昼下がりにふらっと一杯だけでも、友人と長居しても歓迎です。",
+        "CONCRETE RESORT is a monthly DJ event upstairs at SHAKE&amp;BAKE in Mishima, Shizuoka. Dance if you like, or settle into the sofa for a drink or coffee and some laid-back selections. Drop in solo for one drink on a Sunday afternoon or stay all evening with friends.",
+    )
+    decks = translated(
+        lang,
+        "NakkasonとNobyがホストを務めます。回によってゲストDJ・セレクターを招いたり、オープンデッキを開いたりします。オープンデッキの回はレコードやPCを持ち込んで選曲できます。",
+        "Nakkason and Noby host, with guest DJs and selectors on some dates. On open-decks editions, you can bring records or a laptop and play.",
+    )
+    history = [
+        (translated(lang, "2024年11月", "Nov 2024"), translated(lang, "普段は開放されていないSHAKE&amp;BAKE 3階を知ってもらうため、深夜開催の定期営業イベントとして開始。", "Started as a late-night event to open up SHAKE&amp;BAKE’s usually closed third floor.")),
+        (translated(lang, "2025年11月", "Nov 2025"), translated(lang, "お昼オープンの回を実施。", "First daytime edition.")),
+        (translated(lang, "2026年1月", "Jan 2026"), translated(lang, "お昼開催（15:00–21:00）に移行。", "Moved to daytime hours (15:00–21:00).")),
+        (translated(lang, "2026年3月", "Mar 2026"), translated(lang, "原則毎月第3日曜日の開催に。", "Settled on the third Sunday of every month, in principle.")),
+    ]
+    specials = translated(lang, "三嶋大祭りに合わせた夜開催や、他イベントとの合同開催もあります。", "Special editions include sessions during the Mishima Grand Festival and collaborations with other parties.")
+    about_title = translated(lang, "CONCRETE RESORTとは", "About CONCRETE RESORT")
+    about = heading("Concept", translated(lang, "三島の3階で", "Upstairs in Mishima"))
+    timeline = heading("History", translated(lang, "沿革", "How it started"))
+    visit = heading("Visit", translated(lang, "会場とアクセス", "Venue &amp; access"))
+    archive_url = localized(lang, "/events/")
+    archive_label = translated(lang, "開催アーカイブ", "Event archive")
+    map_label = translated(lang, "地図を開く", "Open map")
+    body = page_intro(about_title, lead, "Mishima, Shizuoka")
+    body += f"""<div class="shell about-body">
+<section class="about-concept"><div>{about}<p>{intro}</p><p>{decks}</p></div>{room_photo(lang)}</section>
+<section class="split-section">{timeline}<div>{table(history)}<p>{specials}</p>{action(archive_url, archive_label)}</div></section>
+<section class="split-section">{visit}<div>{table(visit_rows(lang))}{action(MAP, map_label)}</div></section>
+</div>"""
+    return page(lang, localized(lang, "/about/"), title, desc, body)
+
+
+def event_page(e, lang):
+    day = e["date"]
+    title = e.get("title", "CONCRETE RESORT")
+    note = e.get(f"note_{lang}", "")
+    names = guests_text(e, lang)
+    subtitle = f'{date_label(e, lang)} · {disp_time(e)} · SHAKE&amp;BAKE 3F'
+    desc = translated(
+        lang,
+        f"{title} {day} {disp_time(e)} 三島・SHAKE&BAKE 3F。エントランスフリー、ドネーション歓迎、予約不要。出演: {names}",
+        f"{title} on {day} {disp_time(e)} at SHAKE&BAKE 3F, Mishima. Free entrance, donations welcome, no reservation. Lineup: {names}",
+    )
+    body = page_intro(esc(title), subtitle)
+    archive_label = translated(lang, "開催アーカイブへ", "Back to archive")
+    details = visit_rows(lang, e)
+    if names:
+        details.insert(-1, (translated(lang, "出演", "Lineup"), esc(names)))
+    timetable = ""
+    if e.get("timetable"):
+        timetable = heading("Timetable", translated(lang, "タイムテーブル", "Set times"))
+        timetable += table((esc(time), esc(name)) for time, name in e["timetable"])
+    original_links = []
+    for i, url in enumerate(e["instagram"], 1):
+        label = translated(lang, "Instagram告知", "Instagram announcement")
+        if len(e["instagram"]) > 1:
+            label += f" {i}"
+        original_links.append(action(url, label))
+    art = ""
+    if flyer_for(e):
+        art = f'<figure class="detail-poster">{flyer_image(e, lang, eager=True)}</figure>'
+    section = heading("Event info", translated(lang, "開催情報", "Event details"))
+    content = f"""<div>
+{section}
+{f'<p class="event-note">{esc(note)}</p>' if note else ''}
+{table(details)}
+{timetable}
+<div class="event-actions">{''.join(original_links)}</div>
+{action(localized(lang, "/events/"), archive_label)}
+</div>"""
+    body += f'<div class="shell detail-body{" has-art" if art else ""}">{content}{art}</div>'
+    return page(lang, issue_path(e, lang), f"{title} {day} | CONCRETE RESORT", desc, body, event_jsonld(e, lang))
+
+
+def home_faq(lang):
+    if lang == "ja":
+        return [
+            ("CONCRETE RESORTはいつ開催されますか？", "原則毎月第3日曜日の15:00から21:00です。特別回や変更がある場合はInstagram（@concrete_resort）で告知します。"),
+            ("予約は必要ですか？料金はいくらですか？", "予約は不要です。エントランスフリー（ドネーション歓迎）で、飲食はキャッシュオン（その都度払い）です。"),
+            ("会場はどこですか？", "SHAKE&BAKE（シェイクアンドベイク）、静岡県三島市本町6-6 グリッドビルの3階です。伊豆箱根鉄道駿豆線・三島広小路駅から徒歩約4分です。"),
+            ("一人でも行けますか？", "はい。ソファでくつろぐスタイルなので、一人でふらっと寄るのに向いています。"),
+        ]
+    return [
         ("When is CONCRETE RESORT held?", "In principle on the third Sunday of every month, 15:00–21:00. Special editions and schedule changes are announced on Instagram (@concrete_resort)."),
         ("Do I need a reservation? How much does it cost?", "No reservation needed. Entrance is free (donations welcome) and drinks are pay-as-you-go."),
         ("Where is the venue?", "SHAKE&BAKE 3F, 3rd floor, Grid Building, 6-6 Honcho, Mishima, Shizuoka. About a 4-minute walk from Mishima-Hirokoji Station on the Izuhakone Railway Sunzu Line."),
         ("Can I come alone?", "Yes. It is a sofa-lounging style event, perfect for dropping in solo for one drink."),
     ]
-    ld = {"@context": "https://schema.org", "@graph": [
-        {"@type": "Organization", "name": "CONCRETE RESORT", "url": BASE + "/en/", "sameAs": [IG],
-         "foundingDate": "2024-11",
-         "description": "A relaxed monthly DJ event at SHAKE&BAKE 3F in Mishima, Shizuoka, Japan, held in principle on the third Sunday of every month, 15:00-21:00. No reservation needed, free entrance, donations welcome, pay-as-you-go drinks."},
-        {"@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}]}
-    body = header("en", "CONCRETE<br>RESORT", "A relaxed hangout on the sofa, with drinks and BGM.",
-                  "3RD SUNDAY MONTHLY 15:00–21:00 / ENTRANCE FREE")
-    body += f"""<main><div class="wrap">
-<div class="circle" aria-hidden="true"></div>
-{next_section('en')}
-<p>CONCRETE RESORT is a monthly DJ event on the 3rd floor of SHAKE&amp;BAKE in Mishima, Shizuoka, Japan. It started in November 2024 as a regular event to open up the venue's usually-closed third floor.</p>
-<p>It is not a dance club: lounge on the sofa, enjoy relaxed selections as BGM, and have a drink or coffee. Drop in for one drink on a Sunday afternoon, or stay all evening. Some editions feature guest DJs/selectors, others are open decks.</p>
-<h2>DETAILS</h2>
-<table>
-<tr><th>When</th><td>In principle, the third Sunday of every month, 15:00–21:00</td></tr>
-<tr><th>Venue</th><td>SHAKE&amp;BAKE — 3rd floor of the Grid Building<br>{VENUE['address_en']}</td></tr>
-<tr><th>Access</th><td>About a 4-minute walk from Mishima-Hirokoji Station (Izuhakone Railway Sunzu Line)</td></tr>
-<tr><th>Price</th><td>Entrance Free / Donation Welcome<br>Drinks are pay-as-you-go (cash-on)</td></tr>
-<tr><th>Reservation</th><td>Not required</td></tr>
-<tr><th>Hosts</th><td>Nakkason and Noby</td></tr>
-</table>
-<p class="note">Special editions and schedule changes are announced on Instagram. See <a href="{IG}">@concrete_resort</a> for the latest.</p>
-<h2>ARCHIVE</h2>
-{event_rows('en', 8)}
-<p><a href="/en/events/">See all editions</a> / <a href="/en/about/">About CONCRETE RESORT</a></p>
-<h2>FAQ</h2>
-{''.join(f'<p><strong>{esc(q)}</strong><br>{esc(a)}</p>' for q, a in faq)}
-<h2>LINKS</h2>
-<p>Instagram (latest info): <a href="{IG}">@concrete_resort</a><br>
-Venue SHAKE&amp;BAKE: <a href="{VENUE_IG}">@shake_and_bake.open_air</a></p>
-</div></main>""" + footer("en")
-    return page("en", "/en/", "CONCRETE RESORT | DJ event at SHAKE&BAKE 3F, Mishima",
-                "CONCRETE RESORT is a relaxed monthly DJ event at SHAKE&BAKE 3F in Mishima, Shizuoka, held in principle on the third Sunday monthly, 15:00-21:00. No reservation, free entrance, donations welcome, pay-as-you-go drinks.",
-                body, ld)
 
-
-def about_page(lang):
-    if lang == "ja":
-        body = header("ja", "CONCRETE RESORTとは", "ソファでのんびりお酒を飲むDJイベント。", "ENTRANCE FREE / DONATION WELCOME")
-        body += f"""<main><div class="wrap">
-<h2>コンセプト</h2>
-<p>CONCRETE RESORT（コンクリートリゾート）は、静岡県三島市のSHAKE&amp;BAKE 3Fで開かれる月1回のDJイベントです。クラブのように踊る場所ではなく、ソファに座ってゆったりした選曲をBGMに、お酒やコーヒーを楽しむ場所。「踊ってもいいし、ソファでリラックスして過ごしてもいい」ラウンジ的な空間づくりを大切にしています。</p>
-<h2>沿革</h2>
-<table>
-<tr><th>2024年11月</th><td>普段は開放されていないSHAKE&amp;BAKE 3階を知ってもらうための定期営業イベントとして開始。当初は深夜開催でした。</td></tr>
-<tr><th>2025年11月</th><td>お昼オープンの回を実施。</td></tr>
-<tr><th>2026年1月</th><td>お昼開催（15:00–21:00）に移行。</td></tr>
-<tr><th>2026年3月</th><td>原則毎月第3日曜日の開催に。</td></tr>
-</table>
-<p class="note">三嶋大祭りに合わせた夜開催や、他イベントとの合同開催などの特別回もあります。開催履歴は<a href="/events/">アーカイブ</a>をご覧ください。</p>
-<h2>ホスト</h2>
-<p>Nakkason と Noby の2人がホストを務めます。回によってゲストDJ・セレクターを招いたり、オープンデッキで飛び込み参加を受け付けたりします。</p>
-<h2>会場アクセス</h2>
-<table>
-<tr><th>会場</th><td>SHAKE&amp;BAKE（シェイクアンドベイク）— グリッドビルの3階<br>{VENUE['address']}</td></tr>
-<tr><th>アクセス</th><td>伊豆箱根鉄道駿豆線・三島広小路駅から徒歩約4分</td></tr>
-<tr><th>開催</th><td>原則 毎月第3日曜日 15:00–21:00</td></tr>
-<tr><th>料金</th><td>エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）、キャッシュオン、予約不要</td></tr>
-</table>
-<h2>楽しみ方</h2>
-<p>日曜の昼下がりにふらっと一杯、散歩の途中や夕飯前の寄り道にも。一人で来てソファでぼーっとするのも、友人と長居するのも歓迎です。オープンデッキの回はレコードやPCを持ち込んでかけることもできます（はげしすぎない曲が合います）。</p>
-<p>最新情報はInstagram <a href="{IG}">@concrete_resort</a>、会場は <a href="{VENUE_IG}">@shake_and_bake.open_air</a> をご確認ください。</p>
-</div></main>""" + footer("ja")
-        return page("ja", "/about/", "CONCRETE RESORTとは | 三島・SHAKE&BAKE 3FのDJイベント",
-                    "CONCRETE RESORT（コンクリートリゾート）とは: 2024年11月開始、三島・SHAKE&BAKE 3Fで原則毎月第3日曜15:00–21:00開催の、ソファでのんびりお酒を飲むDJイベント。ホストNakkason/Noby、エントランスフリー、ドネーション歓迎。",
-                    body)
-    body = header("en", "ABOUT", "A relaxed hangout on the sofa, with drinks and BGM.", "ENTRANCE FREE / DONATION WELCOME")
-    body += f"""<main><div class="wrap">
-<h2>CONCEPT</h2>
-<p>CONCRETE RESORT is a monthly DJ event on the 3rd floor of SHAKE&amp;BAKE in Mishima, Shizuoka, Japan. It is not a dance club: lounge on the sofa, enjoy relaxed selections as BGM, and have a drink or coffee. Dance if you like, or just relax — a lounge-style space that fits into everyday life.</p>
-<h2>HISTORY</h2>
-<table>
-<tr><th>Nov 2024</th><td>Started as a regular event to open up SHAKE&amp;BAKE's usually-closed third floor. Originally a late-night event.</td></tr>
-<tr><th>Nov 2025</th><td>First daytime edition.</td></tr>
-<tr><th>Jan 2026</th><td>Moved to daytime hours (15:00–21:00).</td></tr>
-<tr><th>Mar 2026</th><td>Settled on the third Sunday of every month, in principle.</td></tr>
-</table>
-<p class="note">Special editions include festival-night sessions for the Mishima Grand Festival and joint events with other parties. See the <a href="/en/events/">archive</a> for past editions.</p>
-<h2>HOSTS</h2>
-<p>Hosted by Nakkason and Noby. Some editions feature guest DJs/selectors, others are open decks.</p>
-<h2>VENUE &amp; ACCESS</h2>
-<table>
-<tr><th>Venue</th><td>SHAKE&amp;BAKE — 3rd floor of the Grid Building<br>{VENUE['address_en']}</td></tr>
-<tr><th>Access</th><td>About a 4-minute walk from Mishima-Hirokoji Station (Izuhakone Railway Sunzu Line)</td></tr>
-<tr><th>When</th><td>In principle, the third Sunday of every month, 15:00–21:00</td></tr>
-<tr><th>Price</th><td>Entrance Free / Donation Welcome, pay-as-you-go drinks, no reservation</td></tr>
-</table>
-<h2>HOW TO ENJOY</h2>
-<p>Drop in for one drink on a Sunday afternoon, on a walk or before dinner. Come solo and zone out on the sofa, or stay all evening with friends. On open-decks editions you can bring records or a laptop and play (nothing too intense fits best).</p>
-<p>Latest info: Instagram <a href="{IG}">@concrete_resort</a> / Venue: <a href="{VENUE_IG}">@shake_and_bake.open_air</a></p>
-</div></main>""" + footer("en")
-    return page("en", "/en/about/", "About | CONCRETE RESORT, Mishima",
-                "About CONCRETE RESORT: a relaxed monthly DJ event at SHAKE&BAKE 3F, Mishima, since November 2024. Third Sunday monthly 15:00-21:00, hosted by Nakkason and Noby, free entrance, donations welcome.",
-                body)
-
-def events_index(lang):
-    prefix = "/en" if lang == "en" else ""
-    if lang == "ja":
-        body = header("ja", "開催アーカイブ", "2024年11月の初回からの開催記録。", "ENTRANCE FREE / DONATION WELCOME")
-        body += f'<main><div class="wrap">{event_rows("ja")}<p class="note">原則毎月第3日曜15:00–21:00、SHAKE&amp;BAKE 3F。特別回・変更はInstagramで告知します。</p></div></main>' + footer("ja")
-        return page("ja", "/events/", "開催アーカイブ | CONCRETE RESORT",
-                    "CONCRETE RESORT（三島・SHAKE&BAKE 3F）の過去の開催回一覧。原則毎月第3日曜15:00–21:00、エントランスフリー、ドネーション歓迎。", body)
-    body = header("en", "ARCHIVE", "Every edition since November 2024.", "ENTRANCE FREE / DONATION WELCOME")
-    body += f'<main><div class="wrap">{event_rows("en")}<p class="note">In principle the third Sunday monthly, 15:00–21:00 at SHAKE&amp;BAKE 3F. Special editions are announced on Instagram.</p></div></main>' + footer("en")
-    return page("en", "/en/events/", "Archive | CONCRETE RESORT",
-                "Archive of CONCRETE RESORT editions at SHAKE&BAKE 3F, Mishima. Third Sunday monthly, 15:00-21:00, free entrance, donations welcome.", body)
-
-def event_page(e, lang):
-    d = date.fromisoformat(e["date"])
-    title = e.get("title", "CONCRETE RESORT")
-    prefix = "/en" if lang == "en" else ""
-    if lang == "ja":
-        wk = WEEK_JA[d.weekday()]
-        note = e.get("note_ja", "")
-        tt = ""
-        if e.get("timetable"):
-            tt = "<h2>タイムテーブル</h2><table>" + "".join(
-                f"<tr><th>{esc(t)}</th><td>{esc(n)}</td></tr>" for t, n in e["timetable"]) + "</table>"
-        body = header("ja", esc(title), f"{e['date']}（{wk}）{disp_time(e)} ／ SHAKE&amp;BAKE 3F",
-                      "ENTRANCE FREE / DONATION WELCOME")
-        body += f"""<main><div class="wrap">
-<p>{e['date']}（{wk}）{disp_time(e)}、三島・SHAKE&amp;BAKE 3Fで開催{('された' if d < date.today() else 'される')}DJイベント「{esc(title)}」。ソファでのんびりお酒を飲むイベントです。{esc(note)}</p>
-<table>
-<tr><th>日時</th><td>{e['date']}（{wk}）{disp_time(e)}</td></tr>
-<tr><th>会場</th><td>SHAKE&amp;BAKE — グリッドビルの3階<br>{VENUE['address']}</td></tr>
-<tr><th>アクセス</th><td>伊豆箱根鉄道駿豆線・三島広小路駅から徒歩約4分</td></tr>
-<tr><th>料金</th><td>エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）、キャッシュオン</td></tr>
-<tr><th>予約</th><td>不要</td></tr>
-<tr><th>出演</th><td>{esc(guests_text(e,'ja'))}</td></tr>
-<tr><th>ホスト</th><td>Nakkason、Noby</td></tr>
-</table>
-{tt}
-<p>Instagram告知: {' / '.join(f'<a href="{u}">{u}</a>' for u in e['instagram'])}</p>
-<p><a href="/events/">開催アーカイブへ戻る</a></p>
-</div></main>""" + footer("ja")
-        desc = f"{title} {e['date']} {disp_time(e)} 三島・SHAKE&BAKE 3F。エントランスフリー、ドネーション歓迎、予約不要。出演: {guests_text(e,'ja')}"
-    else:
-        wk = WEEK_EN[d.weekday()]
-        note = e.get("note_en", "")
-        tt = ""
-        if e.get("timetable"):
-            tt = "<h2>TIMETABLE</h2><table>" + "".join(
-                f"<tr><th>{esc(t)}</th><td>{esc(n)}</td></tr>" for t, n in e["timetable"]) + "</table>"
-        body = header("en", esc(title), f"{e['date']} ({wk}) {disp_time(e)} / SHAKE&amp;BAKE 3F",
-                      "ENTRANCE FREE / DONATION WELCOME")
-        body += f"""<main><div class="wrap">
-<p>{esc(title)} at SHAKE&amp;BAKE 3F, Mishima, on {e['date']} ({wk}) {disp_time(e)}. A relaxed DJ event: lounge on the sofa with drinks and BGM. {esc(note)}</p>
-<table>
-<tr><th>When</th><td>{e['date']} ({wk}) {disp_time(e)}</td></tr>
-<tr><th>Venue</th><td>SHAKE&amp;BAKE — 3rd floor of the Grid Building<br>{VENUE['address_en']}</td></tr>
-<tr><th>Access</th><td>About a 4-minute walk from Mishima-Hirokoji Station</td></tr>
-<tr><th>Price</th><td>Entrance Free / Donation Welcome, pay-as-you-go drinks</td></tr>
-<tr><th>Reservation</th><td>Not required</td></tr>
-<tr><th>Lineup</th><td>{esc(guests_text(e,'en'))}</td></tr>
-<tr><th>Hosts</th><td>Nakkason and Noby</td></tr>
-</table>
-{tt}
-<p>Instagram announcement: {' / '.join(f'<a href="{u}">{u}</a>' for u in e['instagram'])}</p>
-<p><a href="/en/events/">Back to archive</a></p>
-</div></main>""" + footer("en")
-        desc = f"{title} on {e['date']} {disp_time(e)} at SHAKE&BAKE 3F, Mishima. Free entrance, donations welcome, no reservation. Lineup: {guests_text(e,'en')}"
-    return page(lang, f"{prefix}/events/{e['date']}/", f"{title} {e['date']} | CONCRETE RESORT",
-                desc, body, event_jsonld(e, lang))
 
 def write(path, content):
     p = OUT / path.lstrip("/")
@@ -406,10 +487,10 @@ def write(path, content):
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
-    OUT.mkdir(parents=True)
+    shutil.copytree(ROOT / "assets", OUT / "assets")
     urls = ["/", "/en/", "/about/", "/en/about/", "/events/", "/en/events/"]
-    write("index.html", top_ja())
-    write("en/index.html", top_en())
+    write("index.html", home_page("ja"))
+    write("en/index.html", home_page("en"))
     write("about/index.html", about_page("ja"))
     write("en/about/index.html", about_page("en"))
     write("events/index.html", events_index("ja"))
@@ -418,9 +499,12 @@ def main():
         write(f"events/{e['date']}/index.html", event_page(e, "ja"))
         write(f"en/events/{e['date']}/index.html", event_page(e, "en"))
         urls += [f"/events/{e['date']}/", f"/en/events/{e['date']}/"]
-    write("404.html", page("ja", "/404.html", "404 | CONCRETE RESORT", "ページが見つかりません。",
-                           header("ja", "404", "ページが見つかりません。", "ENTRANCE FREE / DONATION WELCOME")
-                           + '<main><div class="wrap"><p><a href="/">トップへ戻る</a></p></div></main>' + footer("ja")))
+    write("404.html", page(
+        "ja", "/404.html", "404 | CONCRETE RESORT", "ページが見つかりません。",
+        page_intro("404", "ページが見つかりません。")
+        + '<div class="shell detail-body"><div><p>エントランスフリー／ドネーション歓迎</p>'
+        '<a class="action" href="/">トップへ戻る</a></div></div>',
+    ))
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     for u in urls:
         sitemap += f"<url><loc>{BASE}{u}</loc></url>\n"

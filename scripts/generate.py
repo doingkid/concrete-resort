@@ -867,6 +867,22 @@ Sitemap: {BASE}/sitemap.xml
     if INDEXNOW_KEY:
         # IndexNow ownership verification file: body must be exactly the key.
         write(f"{INDEXNOW_KEY}.txt", INDEXNOW_KEY)
+    # Security headers (Cloudflare Pages _headers). CSP allows only what the
+    # site actually uses: same-origin CSS/fonts/images (flyer SVGs embed
+    # data: URIs), the Google Maps iframe, and Cloudflare Web Analytics
+    # (script from static.cloudflareinsights.com, beacon to
+    # cloudflareinsights.com). Inline <style> exists on map pages, hence
+    # style-src 'unsafe-inline'; there is no inline executable script
+    # (JSON-LD data blocks only).
+    write("_headers", """/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+""")
     write(".nojekyll", "")
     print(f"generated {len(urls)} urls, {len(events)} events -> {OUT}")
 

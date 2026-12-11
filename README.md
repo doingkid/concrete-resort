@@ -15,7 +15,7 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 - `scripts/webp_to_svg.py` — WebPをbase64埋め込みSVG（テキスト）に変換。GitHub connectorのsnapshot-pushがUTF-8テキスト専用でバイナリをpushできないため、フライヤー等の画像はこの形式で持つ
 - `assets/` — 共通CSS、ローカルフォント、フライヤー。生成時に `docs/assets/` へコピー
 - `docs/` — 生成物（Cloudflare Pagesのbuild出力ディレクトリ）
-- `scripts/deploy.py` / `wrangler.jsonc` — 旧Cloudflare Workers用（現行では使わない。認証情報はファイルに書かない）
+- `docs/_headers` — セキュリティヘッダ（HSTS/CSP等）。`generate.py` が生成するので手編集しない
 
 ## ページ構成
 
@@ -89,16 +89,7 @@ python3 scripts/validate.py   # リンク切れ・JSON-LD・必須表記チェ�
 
 ## 旧Cloudflare版（削除済み）
 
-旧公開URL https://concrete-resort.ew-smopuim.workers.dev/（Worker名 `concrete-resort`）は2026-12-11にWorkerごと削除済み（404確認済み）。現行の正はCloudflare Pages側のみ。`scripts/deploy.py` は当時の手順記録として残しているだけで、現行運用では使わない。
-
-`scripts/deploy.py` の中身（公式 Direct Uploads 方式）:
-1. `POST /accounts/{id}/workers/scripts/concrete-resort/assets-upload-session` にmanifest登録
-2. 返ってきたbucketごとに `POST /accounts/{id}/workers/assets/upload?base64=true`
-   （AuthorizationはセッションJWT。ファイル本文はgzip+base64でconnectorのexecuteコードに埋め込む）
-3. `PUT /accounts/{id}/workers/scripts/concrete-resort` のmetadataに
-   `assets.jwt`（完了トークン）と `assets.config`（html_handling: auto-trailing-slash /
-   not_found_handling: 404-page）を指定してデプロイ
-4. `POST .../workers/scripts/concrete-resort/subdomain` でworkers.devを有効化（previewsは無効）
+旧公開URL https://concrete-resort.ew-smopuim.workers.dev/（Worker名 `concrete-resort`）は2026-12-11にWorkerごと削除済み（404確認済み）。現行の正はCloudflare Pages側のみ。旧Workers用 `scripts/deploy.py` / `wrangler.jsonc` は2026-12-12に削除済み。
 
 残タスク:
 - Instagramプロフィールのリンクに公式サイトURLを設定する

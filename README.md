@@ -1,7 +1,7 @@
 # CONCRETE RESORT
 
 ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されやすくするための公式サイト。
-現行はGitHub Pages（無料、リポジトリ doingkid/concrete-resort、mainブランチの /docs フォルダ公開）で運用。旧Cloudflare Workers版は判断待ちで残置。依存ライブラリなし（Python標準ライブラリのみ）。
+現行はGitHub Pages（無料、リポジトリ doingkid/concrete-resort、mainブランチの /docs フォルダ公開）で運用。旧Cloudflare Workers版は2026-12-11に削除済み。依存ライブラリなし（Python標準ライブラリのみ）。
 
 ## 構成
 
@@ -61,10 +61,9 @@ python3 scripts/validate.py   # リンク切れ・JSON-LD・必須表記チェ�
 # その後 Muse の GitHub connector（push-files）でプロジェクト一式を main へpush
 ```
 
-## 旧Cloudflare版（残置・判断待ち）
+## 旧Cloudflare版（削除済み）
 
-公開URL: https://concrete-resort.ew-smopuim.workers.dev/（Worker名 `concrete-resort`）
-再デプロイは `scripts/deploy.py`（connector経由）。現行の正はGitHub Pages側。
+旧公開URL https://concrete-resort.ew-smopuim.workers.dev/（Worker名 `concrete-resort`）は2026-12-11にWorkerごと削除済み（404確認済み）。現行の正はGitHub Pages側のみ。`scripts/deploy.py` は当時の手順記録として残しているだけで、現行運用では使わない。
 
 `scripts/deploy.py` の中身（公式 Direct Uploads 方式）:
 1. `POST /accounts/{id}/workers/scripts/concrete-resort/assets-upload-session` にmanifest登録

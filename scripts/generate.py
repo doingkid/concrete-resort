@@ -48,6 +48,7 @@ def event_jsonld(e, lang):
     desc_en = (f"{title}: a relaxed DJ event at SHAKE&BAKE 3F, Mishima, on {e['date']} {disp_time(e)}. "
                "No reservation needed, free entrance, donations welcome, pay-as-you-go drinks.")
     performers = [{"@type": "Person", "name": g} for g in e.get("guests", [])]
+    flyer = flyer_for(e)
     return {
         "@context": "https://schema.org", "@type": "MusicEvent",
         "name": title, "startDate": iso(d, e["start"]), "endDate": iso(d, e["end"]),
@@ -55,6 +56,7 @@ def event_jsonld(e, lang):
         "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
         "description": desc_ja if lang == "ja" else desc_en,
         "url": f"{BASE}{'/en' if lang=='en' else ''}/events/{e['date']}/",
+        **({"image": BASE + flyer} if flyer else {}),
         "location": {"@type": "Place", "name": VENUE["name"],
                      "address": {"@type": "PostalAddress", "postalCode": "411-0855",
                                  "addressRegion": "静岡県", "addressLocality": "三島市",
@@ -66,14 +68,11 @@ def event_jsonld(e, lang):
         "isAccessibleForFree": True,
     }
 
-# Artwork is optional. Match by both date and source post so it can never be
-# attached to another edition by a data correction or a new Instagram import.
-FLYERS = {
-    "2025-03-22": "DGZwfNvJDf9",
-    "2025-04-26": "DI1BfPazhd-",
-    "2025-06-14": "DKDmKZsThQA",
-    "2025-11-23": "DRENy06EUW4",
-}
+# Flyer artwork is optional per edition: events.json carries the flyer path
+# (assets/flyers/YYYY-MM-DD.svg, taken from that edition's Instagram post).
+# Images are base64-embedded SVG text files because the GitHub connector's
+# snapshot-push only accepts UTF-8 text, not binary WebP.
+# Editions without a flyer field simply render without artwork.
 TODAY = datetime.now(timezone(timedelta(hours=9))).date()
 MAP = "https://www.google.com/maps/search/?api=1&query=SHAKE%26BAKE+%E4%B8%89%E5%B3%B6"
 
@@ -99,9 +98,9 @@ def issue_path(e, lang):
 
 
 def flyer_for(e):
-    code = FLYERS.get(e["date"])
-    if code and any(urlparse(url).path.rstrip("/") == f"/p/{code}" for url in e["instagram"]):
-        return f"/assets/prints/{e['date']}.webp"
+    rel = e.get("flyer")
+    if rel and (ROOT / rel).is_file():
+        return "/" + rel.lstrip("/")
     return None
 
 
@@ -109,7 +108,7 @@ def flyer_image(e, lang, eager=False):
     description = translated(lang, "開催フライヤー", "event flyer")
     loading = 'fetchpriority="high"' if eager else 'loading="lazy"'
     return (
-        f'<img src="{flyer_for(e)}" width="800" height="1000" '
+        f'<img src="{flyer_for(e)}" width="{e.get("flyer_width", 800)}" height="{e.get("flyer_height", 1000)}" '
         f'alt="{esc(e["date"] + " CONCRETE RESORT " + description)}" '
         f'{loading} decoding="async">'
     )
@@ -147,7 +146,6 @@ def footer(lang):
 <a href="{IG}">Instagram {direction()}</a>
 <a href="{VENUE_IG}">SHAKE&amp;BAKE {direction()}</a>
 </div></div>
-<p class="footer-note">With love and respect to the source - bridge</p>
 </div></footer>"""
 
 

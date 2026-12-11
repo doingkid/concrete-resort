@@ -21,6 +21,9 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from webp_to_svg import webp_bytes_to_svg
+
 ROOT = Path(__file__).resolve().parent.parent
 EVENTS = ROOT / "data/events.json"
 PENDING = ROOT / "data/pending.json"
@@ -40,6 +43,25 @@ def cmd_check(_):
     print("新規投稿の検知は instagram-cli posts の結果URLと上記を照合すること。")
 
 
+def register_flyer(ev, a):
+    """フライヤーWebPをbase64埋め込みSVG化して assets/flyers/ に保存し、evに登録する。
+    GitHub connectorのsnapshot-pushがテキスト専用のため、画像はSVG形式で持つ。"""
+    if not a.flyer_image:
+        return
+    image = a.flyer_image.read_bytes()
+    try:
+        svg = webp_bytes_to_svg(image, a.flyer_width, a.flyer_height)
+    except ValueError as e:
+        sys.exit(str(e))
+    image_path = Path("assets/flyers") / f"{ev['date']}.svg"
+    destination = ROOT / image_path
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(svg, encoding="utf-8")
+    ev["flyer"] = image_path.as_posix()
+    ev["flyer_width"] = a.flyer_width
+    ev["flyer_height"] = a.flyer_height
+
+
 def cmd_add(a):
     if a.confidence not in ("caption+flyer", "caption", "flyer"):
         sys.exit("confidence が不正。確度が低い場合は pending に回すこと。")
@@ -47,8 +69,10 @@ def cmd_add(a):
     if any(e["date"] == a.date for e in data["events"]):
         # 同じ開催回の追加投稿はURLだけ追記（重複回を作らない）
         for e in data["events"]:
-            if e["date"] == a.date and a.instagram not in e["instagram"]:
-                e["instagram"].append(a.instagram)
+            if e["date"] == a.date:
+                if a.instagram not in e["instagram"]:
+                    e["instagram"].append(a.instagram)
+                register_flyer(e, a)
         print(f"{a.date}: 既存回にInstagram URLを追記")
     else:
         ev = {"date": a.date, "start": a.start, "end": a.end,
@@ -58,13 +82,14 @@ def cmd_add(a):
             ev["open_decks"] = True
         if a.title:
             ev["title"] = a.title
+        register_flyer(ev, a)
         data["events"].append(ev)
         data["events"].sort(key=lambda e: e["date"])
         print(f"{a.date}: 新規回を追加")
     EVENTS.write_text(json.dumps(data, ensure_ascii=False, indent=1))
     subprocess.run([sys.executable, str(ROOT / "scripts/generate.py")], check=True)
     subprocess.run([sys.executable, str(ROOT / "scripts/validate.py")], check=True)
-    print("生成・検証完了。デプロイは README の手順（wrangler deploy）で行うこと。")
+    print("生成・検証完了。GitHub connector（push-files）でリポジトリへpushすること。")
 
 
 def cmd_latest(args):
@@ -77,13 +102,16 @@ def cmd_latest(args):
     if previous and posted_on < previous["posted_on"]:
         sys.exit("現在のトップ画像より古い投稿です。")
     image = args.image.read_bytes()
-    if image[:4] != b"RIFF" or image[8:12] != b"WEBP" or min(args.width, args.height) < 1:
-        sys.exit("WebPファイルと正の画像寸法を指定してください。")
+    try:
+        svg = webp_bytes_to_svg(image, args.width, args.height)
+    except ValueError as e:
+        sys.exit(str(e))
     kind, code = match.groups()
-    image_path = Path("assets/instagram") / f"{code}.webp"
+    # GitHub connectorのsnapshot-pushがテキスト専用のため、画像はbase64埋め込みSVGで持つ
+    image_path = Path("assets/instagram") / f"{code}.svg"
     destination = ROOT / image_path
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(image)
+    destination.write_text(svg, encoding="utf-8")
     post = {
         "url": f"https://www.instagram.com/{kind}/{code}/",
         "posted_on": posted_on,
@@ -112,6 +140,10 @@ if __name__ == "__main__":
     p.add_argument("--end", required=True); p.add_argument("--guests", default="")
     p.add_argument("--instagram", required=True); p.add_argument("--confidence", required=True)
     p.add_argument("--open-decks", action="store_true"); p.add_argument("--title", default="")
+    p.add_argument("--flyer-image", type=Path, default=None,
+                   help="フライヤー画像（幅800px WebP）。SVG化して assets/flyers/ に保存")
+    p.add_argument("--flyer-width", type=int, default=800)
+    p.add_argument("--flyer-height", type=int, default=1000)
     p = sub.add_parser("pending"); p.set_defaults(fn=cmd_pending)
     p.add_argument("--instagram", required=True); p.add_argument("--reason", required=True)
     p = sub.add_parser("latest", help="トップ用にアカウントの最新投稿画像を登録")

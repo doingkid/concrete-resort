@@ -10,6 +10,7 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 - `scripts/generate.py` — 静的HTML生成（トップ / about / events一覧 / 各回 / 英語版ミラー / sitemap.xml / robots.txt / llms.txt）
 - `scripts/update_from_instagram.py` — 新規投稿の取り込み補助（確度判定・重複統合・pending振り分け）
 - `scripts/validate.py` — リンク切れ・JSON-LD・必須表記の検証
+- `scripts/webp_to_svg.py` — WebPをbase64埋め込みSVG（テキスト）に変換。GitHub connectorのsnapshot-pushがUTF-8テキスト専用でバイナリをpushできないため、フライヤー等の画像はこの形式で持つ
 - `assets/` — 共通CSS、ローカルフォント、フライヤー。生成時に `docs/assets/` へコピー
 - `docs/` — 生成物（GitHub Pages公開対象。.nojekyll含む）
 - `scripts/deploy.py` / `wrangler.jsonc` — 旧Cloudflare Workers用（現行では使わない。認証情報はファイルに書かない）
@@ -34,7 +35,7 @@ python3 scripts/validate.py
 
 ## トップのInstagram画像
 
-トップは `data/latest_instagram.json` の投稿画像を表示し、元投稿にリンクします。更新時は @concrete_resort の投稿日時で新着を確認し、最新投稿の画像（カルーセルは先頭、動画はカバー）を WebP にして次を実行します。開催日や次回開催の判定は従来どおり `data/events.json` が担当します。
+トップは `data/latest_instagram.json` の投稿画像を表示し、元投稿にリンクします。更新時は @concrete_resort の投稿日時で新着を確認し、最新投稿の画像（カルーセルは先頭、動画はカバー）を幅800pxの WebP にして次を実行します。コマンドが base64埋め込みSVG（`assets/instagram/<投稿コード>.svg`）に変換して保存するので、pushはテキストのみで完結します。開催日や次回開催の判定は従来どおり `data/events.json` が担当します。
 
 ```sh
 python3 scripts/update_from_instagram.py latest \
@@ -46,7 +47,7 @@ python3 scripts/update_from_instagram.py latest \
 
 ## フライヤー
 
-`assets/prints/YYYY-MM-DD.webp` と `generate.py` の `FLYERS` に登録した公式投稿IDを開催データと照合し、アーカイブと詳細ページに表示します。投稿IDが一致しない回や画像を登録していない回も、従来どおり開催情報と元のInstagram投稿へのリンクが生成されます。現在の画像4点は各回詳細の公式Instagram告知が出典です。`room.webp` は2025年3月22日回のフライヤーに使われた会場写真の一部です。
+各回のフライヤーは、その回の公式Instagram告知投稿の画像（カルーセルは先頭）を幅800pxのWebPに軽量化し、`scripts/webp_to_svg.py` でbase64埋め込みSVGに変換して `assets/flyers/YYYY-MM-DD.svg` に保存、`data/events.json` の各回に `flyer` / `flyer_width` / `flyer_height` を登録します（GitHub connectorのsnapshot-pushがテキスト専用のため。表示は通常の `<img>`）。新規回追加時は `update_from_instagram.py add --flyer-image <WebP> --flyer-width 800 --flyer-height 1000` で変換・登録まで自動で行えます。アーカイブのフライヤー欄と各回詳細ページ（日英）に表示され、MusicEvent構造化データの `image` にも入ります。2024-11-16〜2026-11-15の全23回分を掲載済み。`flyer` 未登録の回も、従来どおり開催情報と元のInstagram投稿へのリンクが生成されます。`assets/prints/` の4点は旧方式の名残で現行生成では使いません。`room.webp` は2025年3月22日回のフライヤーに使われた会場写真の一部です。
 
 ## デプロイ（現行: GitHub Pages）
 
@@ -87,7 +88,7 @@ python3 scripts/validate.py   # リンク切れ・JSON-LD・必須表記チェ�
 1. 連携済みInstagram（@concrete_resort）の `posts` を取得し、`data/events.json` の既知URLと照合して新規投稿を検知
 2. 新規投稿についてキャプションと `media-understanding`（フライヤー画像解析）から日付・時間・ゲストを抽出
 3. 確度判定:
-   - キャプションとフライヤーで日付・時間が一致 → 自動で `events.json` に追加し公開
+   - キャプションとフライヤーで日付・時間が一致 → 自動で `events.json` に追加し公開。その際、投稿のフライヤー画像（カルーセルは先頭）を幅800pxのWebPに軽量化し、`add --flyer-image` でbase64埋め込みSVG（`assets/flyers/YYYY-MM-DD.svg`）化して `flyer` / `flyer_width` / `flyer_height` も登録する。トップ最新投稿画像も `latest` コマンドで同様にSVG化される。画像はすべてテキスト（SVG）としてpushする
    - 片方のみ／不一致／日付が読み取れない → `data/pending.json` に記録し、**公開せずユーザー確認**に回す
    - 既存回と同じ日付の追加投稿は、回を増やさずInstagram URLだけ追記（重複統合）
 4. `generate.py` → `validate.py` → GitHubへpush（docs/含む。GitHub connector経由）

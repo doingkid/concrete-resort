@@ -16,12 +16,15 @@
       --guests "A,B" --instagram https://www.instagram.com/p/XXXX/ --confidence caption+flyer
   update_from_instagram.py pending --instagram URL --reason "日付が読み取れない"
 """
-import argparse, json, subprocess, sys
+import argparse, json, re, subprocess, sys
+from datetime import date
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 EVENTS = ROOT / "data/events.json"
 PENDING = ROOT / "data/pending.json"
+LATEST = ROOT / "data/latest_instagram.json"
 
 
 def load(p, default):
@@ -64,6 +67,35 @@ def cmd_add(a):
     print("生成・検証完了。デプロイは README の手順（wrangler deploy）で行うこと。")
 
 
+def cmd_latest(args):
+    url = urlparse(args.instagram)
+    match = re.fullmatch(r"/(?:[A-Za-z0-9._]+/)?(p|reel)/([A-Za-z0-9_-]+)/?", url.path)
+    if url.scheme != "https" or url.netloc not in ("www.instagram.com", "instagram.com") or not match:
+        sys.exit("Instagramの投稿URLを指定してください。")
+    posted_on = args.posted_on.isoformat()
+    previous = load(LATEST, {})
+    if previous and posted_on < previous["posted_on"]:
+        sys.exit("現在のトップ画像より古い投稿です。")
+    image = args.image.read_bytes()
+    if image[:4] != b"RIFF" or image[8:12] != b"WEBP" or min(args.width, args.height) < 1:
+        sys.exit("WebPファイルと正の画像寸法を指定してください。")
+    kind, code = match.groups()
+    image_path = Path("assets/instagram") / f"{code}.webp"
+    destination = ROOT / image_path
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(image)
+    post = {
+        "url": f"https://www.instagram.com/{kind}/{code}/",
+        "posted_on": posted_on,
+        "image": image_path.as_posix(),
+        "width": args.width,
+        "height": args.height,
+    }
+    LATEST.write_text(json.dumps(post, indent=2) + "\n", encoding="utf-8")
+    subprocess.run([sys.executable, str(ROOT / "scripts/generate.py")], check=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts/validate.py")], check=True)
+
+
 def cmd_pending(a):
     pending = load(PENDING, [])
     pending.append({"instagram": a.instagram, "reason": a.reason})
@@ -82,5 +114,12 @@ if __name__ == "__main__":
     p.add_argument("--open-decks", action="store_true"); p.add_argument("--title", default="")
     p = sub.add_parser("pending"); p.set_defaults(fn=cmd_pending)
     p.add_argument("--instagram", required=True); p.add_argument("--reason", required=True)
+    p = sub.add_parser("latest", help="トップ用にアカウントの最新投稿画像を登録")
+    p.set_defaults(fn=cmd_latest)
+    p.add_argument("--instagram", required=True)
+    p.add_argument("--posted-on", required=True, type=date.fromisoformat)
+    p.add_argument("--image", required=True, type=Path)
+    p.add_argument("--width", required=True, type=int)
+    p.add_argument("--height", required=True, type=int)
     args = ap.parse_args()
     args.fn(args)

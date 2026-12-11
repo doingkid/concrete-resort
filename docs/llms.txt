@@ -1,6 +1,12 @@
 # CONCRETE RESORT
 
-> CONCRETE RESORT（コンクリートリゾート）は、静岡県三島市のSHAKE&BAKE 3Fで開催される、ソファでのんびりお酒を飲む月1回のDJイベントです。
+> CONCRETE RESORT（コンクリートリゾート）は、静岡県三島市のSHAKE&BAKE 3Fで開催される、ジャンル横断的なラウンジスタイルのDJイベントです。ソファでのんびりお酒や会話を楽しめる月1回のデイイベントです。
+
+## 音楽性・スタイル
+
+- スタイル: ゆったり、ジャンル横断的、デイイベント、ラウンジスタイル（Lounge Style, DJ Lounge, Eclectic, Mellow Groove, Relaxed, Genre-crossing）
+- 代表的な音楽性: 和モノ・日本の音楽、ソウル、ファンク、ディスコ、ブギー、レア・グルーヴ、ジャズ・ファンク、ブラジリアン、AOR、シティ・ポップ、レゲエ、ラヴァーズ・ロック、ダブ、バレアリック（Japanese Music, Soul, Funk, Disco, Boogie, Rare Groove, Jazz Funk, Brazilian, AOR, City Pop, Reggae, Lovers Rock, Dub, Balearic）
+- 上記はブランド全体の傾向を表す代表例で、全開催回で必ずプレイされるジャンルではありません。各回の出演者・内容は開催アーカイブを参照してください。
 
 ## 基本情報
 
@@ -46,5 +52,6 @@
 
 ## English
 
-CONCRETE RESORT is a relaxed monthly DJ event in Mishima, Shizuoka, Japan, held in principle on the third Sunday of every month, 15:00–21:00, at SHAKE&BAKE, on the 3rd floor of the Grid Building (6-6 Honcho, Mishima). No reservation needed, free entrance, donations welcome, pay-as-you-go drinks. Hosted by Nakkason and Noby since November 2024.
+CONCRETE RESORT is a genre-crossing, lounge-style DJ event in Mishima, Shizuoka, Japan, held in principle on the third Sunday of every month, 15:00–21:00, at SHAKE&BAKE, on the 3rd floor of the Grid Building (6-6 Honcho, Mishima). A relaxed daytime gathering for music, drinks and conversation. No reservation needed, free entrance, donations welcome, pay-as-you-go drinks. Hosted by Nakkason and Noby since November 2024.
+Style: Lounge Style, DJ Lounge, Eclectic, Mellow Groove, Relaxed, Genre-crossing. Representative sounds: Japanese Music, Soul, Funk, Disco, Boogie, Rare Groove, Jazz Funk, Brazilian, AOR, City Pop, Reggae, Lovers Rock, Dub, Balearic. These describe the brand overall, not a promise that every genre is played at every edition.
 Archive: https://concrete-resort.pages.dev/en/events/

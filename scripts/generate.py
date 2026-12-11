@@ -16,6 +16,11 @@ cfg = json.loads((ROOT / "site.config.json").read_text())
 BASE = cfg["base_url"].rstrip("/")
 PREFIX = urlparse(BASE).path.rstrip("/")  # subpath hosting (GitHub Pages project site)
 data = json.loads((ROOT / "data/events.json").read_text())
+# Brand music/style info is managed in one place (data/brand.json) and
+# reflected into body text, meta, JSON-LD and llms.txt at generation time.
+# Music keywords are representative of the brand overall, NOT a claim that
+# every edition plays every genre; per-edition facts stay in events.json.
+BRAND = json.loads((ROOT / "data/brand.json").read_text())
 events = sorted(data["events"], key=lambda e: e["date"], reverse=True)
 
 VENUE = {"name": "SHAKE&BAKE 3F", "address": "〒411-0855 静岡県三島市本町6-6 グリッドビル 3階",
@@ -80,11 +85,19 @@ def organization_node(lang):
         "logo": BASE + "/assets/favicon.svg",
         "description": translated(
             lang,
-            "静岡県三島市のSHAKE&BAKE 3Fで原則毎月第3日曜日15:00-21:00に開催される、ソファでのんびりお酒を飲むDJイベント。2024年11月開始。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。",
-            "A relaxed monthly DJ event at SHAKE&BAKE 3F in Mishima, Shizuoka, Japan, held in principle on the third Sunday of every month, 15:00-21:00, since November 2024. No reservation needed, free entrance, donations welcome, pay-as-you-go drinks.",
+            "静岡県三島市のSHAKE&BAKE 3Fで原則毎月第3日曜日15:00-21:00に開催される、" + BRAND["style_phrase_ja"] + "。ソファでのんびりお酒や会話を楽しめる。代表的な音楽性は" + BRAND["music_examples_ja"] + "。2024年11月開始。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。",
+            "A relaxed monthly DJ event at SHAKE&BAKE 3F in Mishima, Shizuoka, Japan, held in principle on the third Sunday of every month, 15:00-21:00, since November 2024. " + BRAND["style_phrase_en"].capitalize() + " for taking your time with music over drinks and conversation; representative sounds include " + BRAND["music_examples_en"] + ". No reservation needed, free entrance, donations welcome, pay-as-you-go drinks.",
         ),
         "areaServed": {"@type": "City", "name": "三島市",
                        "containedInPlace": {"@type": "AdministrativeArea", "name": "静岡県"}},
+        # genre does not apply to Organization/MusicEvent in Schema.org
+        # (it is for CreativeWork/BroadcastChannel/MusicGroup), so the
+        # brand's musical tendency is expressed with knowsAbout (valid for
+        # Organization) and keywords. Per-edition MusicEvents deliberately
+        # carry no genre list, to avoid implying every genre is played
+        # at every edition.
+        "knowsAbout": BRAND["music_keywords"] + (BRAND["music_keywords_ja"] if lang == "ja" else []),
+        "keywords": BRAND["style_keywords"] + (BRAND["style_keywords_ja"] if lang == "ja" else []),
         "member": [{"@id": person_id(h)} for h in HOSTS],
         "location": {"@id": VENUE_ID},
     }
@@ -96,6 +109,7 @@ def website_node(lang):
         "name": "CONCRETE RESORT", "alternateName": "コンクリートリゾート",
         "inLanguage": ["ja", "en"],
         "publisher": {"@id": ORG_ID}, "about": {"@id": ORG_ID},
+        "keywords": BRAND["style_keywords"] + BRAND["music_keywords"],
     }
 
 
@@ -528,8 +542,8 @@ def home_page(lang):
                        "CONCRETE RESORT | DJ event at SHAKE&BAKE 3F, Mishima")
     desc = translated(
         lang,
-        "CONCRETE RESORT（コンクリートリゾート）は静岡県三島市のSHAKE&BAKE 3Fで原則毎月第3日曜日15:00–21:00に開催される、ソファでのんびりお酒を飲むDJイベント。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。",
-        "CONCRETE RESORT is a relaxed monthly DJ event at SHAKE&BAKE 3F in Mishima, Shizuoka, held in principle on the third Sunday monthly, 15:00-21:00. No reservation, free entrance, donations welcome, pay-as-you-go drinks.",
+        "CONCRETE RESORT（コンクリートリゾート）は静岡県三島市のSHAKE&BAKE 3Fで原則毎月第3日曜日15:00–21:00に開催される、" + BRAND["style_phrase_ja"] + "。ソファでのんびりお酒を飲むデイイベント。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。",
+        "CONCRETE RESORT is " + BRAND["style_phrase_en"] + " at SHAKE&BAKE 3F in Mishima, Shizuoka, held in principle on the third Sunday monthly, 15:00-21:00. A relaxed daytime gathering; no reservation, free entrance, donations welcome, pay-as-you-go drinks.",
     )
     faq = home_faq(lang)
     jsonld = {"@type": "FAQPage", "@id": BASE + localized(lang, "/") + "#faq",
@@ -548,8 +562,8 @@ def home_page(lang):
                          "A monthly DJ event at SHAKE&amp;BAKE 3F.")
     intro = translated(
         lang,
-        "静岡県三島市、SHAKE&amp;BAKEの3階で開く月1回のDJイベント。ふらっと一杯だけでも、ソファでゆっくり選曲を楽しんでも。ホストはNakkasonとNoby。ゲストDJやオープンデッキの回もあります。",
-        "A monthly DJ gathering upstairs at SHAKE&amp;BAKE in Mishima, Shizuoka. Drop in for a drink or settle into a sofa and listen for a while. Hosted by Nakkason and Noby, with guest selectors and open decks on some dates.",
+        "静岡県三島市、SHAKE&amp;BAKEの3階で開く月1回のDJイベント。選曲はジャンル横断的で、和モノやシティ・ポップからソウル、ディスコ、レゲエまで、その日ごとに行き来します。ふらっと一杯だけでも、ソファでゆっくり選曲を楽しんでも。ホストはNakkasonとNoby。ゲストDJやオープンデッキの回もあります。",
+        "A monthly DJ gathering upstairs at SHAKE&amp;BAKE in Mishima, Shizuoka. The selections are eclectic and genre-crossing, moving between Japanese music, city pop, soul, disco and reggae depending on the day. Drop in for a drink or settle into a sofa and listen for a while. Hosted by Nakkason and Noby, with guest selectors and open decks on some dates.",
     )
     archive = heading("Archive", translated(lang, "これまでの記録", "Past editions"))
     visit = heading("Visit", translated(lang, "会場とアクセス", "Venue &amp; access"))
@@ -630,8 +644,8 @@ def about_page(lang):
                        "About | CONCRETE RESORT, Mishima")
     desc = translated(
         lang,
-        "CONCRETE RESORT（コンクリートリゾート）とは: 2024年11月開始、三島・SHAKE&BAKE 3Fで原則毎月第3日曜15:00–21:00開催の、ソファでのんびりお酒を飲むDJイベント。ホストNakkason/Noby、エントランスフリー、ドネーション歓迎。",
-        "About CONCRETE RESORT: a relaxed monthly DJ event at SHAKE&BAKE 3F, Mishima, since November 2024. Third Sunday monthly 15:00-21:00, hosted by Nakkason and Noby, free entrance, donations welcome.",
+        "CONCRETE RESORT（コンクリートリゾート）とは: 2024年11月開始、三島・SHAKE&BAKE 3Fで原則毎月第3日曜15:00–21:00開催の、" + BRAND["style_phrase_ja"] + "。ホストNakkason/Noby、エントランスフリー、ドネーション歓迎。",
+        "About CONCRETE RESORT: " + BRAND["style_phrase_en"] + " at SHAKE&BAKE 3F, Mishima, since November 2024. Third Sunday monthly 15:00-21:00, hosted by Nakkason and Noby, free entrance, donations welcome.",
     )
     lead = translated(lang, "選曲を聴きながら、お酒やコーヒーを。", "A place to sit, listen and have a drink.")
     intro = translated(
@@ -659,7 +673,7 @@ def about_page(lang):
     archive_label = translated(lang, "開催アーカイブ", "Event archive")
     body = page_intro(about_title, lead, "Mishima, Shizuoka")
     body += f"""<div class="shell about-body">
-<section class="about-concept"><div>{about}<p>{intro}</p><p>{decks}</p></div>{room_photo(lang)}</section>
+<section class="about-concept"><div>{about}<p>{intro}</p><p>{esc(BRAND["music_paragraph_" + lang])}</p><p>{decks}</p></div>{room_photo(lang)}</section>
 <section class="split-section">{timeline}<div>{table(history)}<p>{specials}</p>{action(archive_url, archive_label)}</div></section>
 <section id="access" class="split-section">{visit}<div>{venue_map(lang)}{table(visit_rows(lang))}</div></section>
 {drinks_menu(lang)}
@@ -820,7 +834,11 @@ Allow: /
 Sitemap: {BASE}/sitemap.xml
 """)
     lines = ["# CONCRETE RESORT", "",
-             "> CONCRETE RESORT（コンクリートリゾート）は、静岡県三島市のSHAKE&BAKE 3Fで開催される、ソファでのんびりお酒を飲む月1回のDJイベントです。",
+             "> CONCRETE RESORT（コンクリートリゾート）は、静岡県三島市のSHAKE&BAKE 3Fで開催される、" + BRAND["style_phrase_ja"] + "です。ソファでのんびりお酒や会話を楽しめる月1回のデイイベントです。",
+             "", "## 音楽性・スタイル", "",
+             "- スタイル: " + "、".join(BRAND["style_keywords_ja"]) + "（" + ", ".join(BRAND["style_keywords"]) + "）",
+             "- 代表的な音楽性: " + "、".join(BRAND["music_keywords_ja"]) + "（" + ", ".join(BRAND["music_keywords"]) + "）",
+             "- 上記はブランド全体の傾向を表す代表例で、全開催回で必ずプレイされるジャンルではありません。各回の出演者・内容は開催アーカイブを参照してください。",
              "", "## 基本情報", "",
              "- 開催: 原則毎月第3日曜日 15:00–21:00（特別回・変更はInstagramで告知）",
              "- 会場: SHAKE&BAKE（シェイクアンドベイク）、グリッドビルの3階、〒411-0855 静岡県三島市本町6-6 グリッドビル 3階",
@@ -834,7 +852,8 @@ Sitemap: {BASE}/sitemap.xml
     for e in events:
         lines.append(f"- {e['date']} {disp_time(e)} {e.get('title','CONCRETE RESORT')} — {guests_text(e,'ja')} ({BASE}/events/{e['date']}/)")
     lines += ["", "## English", "",
-              "CONCRETE RESORT is a relaxed monthly DJ event in Mishima, Shizuoka, Japan, held in principle on the third Sunday of every month, 15:00–21:00, at SHAKE&BAKE, on the 3rd floor of the Grid Building (6-6 Honcho, Mishima). No reservation needed, free entrance, donations welcome, pay-as-you-go drinks. Hosted by Nakkason and Noby since November 2024.",
+              "CONCRETE RESORT is " + BRAND["style_phrase_en"] + " in Mishima, Shizuoka, Japan, held in principle on the third Sunday of every month, 15:00–21:00, at SHAKE&BAKE, on the 3rd floor of the Grid Building (6-6 Honcho, Mishima). A relaxed daytime gathering for music, drinks and conversation. No reservation needed, free entrance, donations welcome, pay-as-you-go drinks. Hosted by Nakkason and Noby since November 2024.",
+              "Style: " + ", ".join(BRAND["style_keywords"]) + ". Representative sounds: " + ", ".join(BRAND["music_keywords"]) + ". These describe the brand overall, not a promise that every genre is played at every edition.",
               f"Archive: {BASE}/en/events/", ""]
     write("llms.txt", "\n".join(lines))
     write(".nojekyll", "")

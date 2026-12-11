@@ -96,6 +96,33 @@ for e in events:
         if e.get("flyer") and "image" not in m:
             errors.append(f"MusicEvent image missing in {rel}")
 
+# Brand music/style (data/brand.json is the single source): reflected in
+# Organization knowsAbout/keywords and llms.txt; per-edition MusicEvents
+# must NOT carry the brand genre list (not every genre is played each time).
+brand = json.loads((ROOT / "data/brand.json").read_text())
+for rel in ["index.html", "en/index.html", "about/index.html", "en/about/index.html"]:
+    nodes = [n for g in page_graphs.get(rel, []) for n in g.get("@graph", [])]
+    org = next((n for n in nodes if n.get("@type") == "Organization"), {})
+    for kw in brand["music_keywords"]:
+        if kw not in org.get("knowsAbout", []):
+            errors.append(f"Organization.knowsAbout missing {kw} in {rel}")
+    for kw in brand["style_keywords"]:
+        if kw not in org.get("keywords", []):
+            errors.append(f"Organization.keywords missing {kw} in {rel}")
+for rel, graphs in page_graphs.items():
+    for n in [x for g in graphs for x in g.get("@graph", [])]:
+        if n.get("@type") == "MusicEvent" and "genre" in n:
+            errors.append(f"MusicEvent must not carry brand genre list in {rel}")
+llms = (OUT / "llms.txt").read_text(encoding="utf-8") if (OUT / "llms.txt").exists() else ""
+for kw in brand["music_keywords"] + brand["style_keywords"]:
+    if kw not in llms:
+        errors.append(f"llms.txt missing brand keyword {kw}")
+for rel in ["about/index.html", "en/about/index.html"]:
+    text = (OUT / rel).read_text(encoding="utf-8") if (OUT / rel).exists() else ""
+    para = brand["music_paragraph_ja" if rel == "about/index.html" else "music_paragraph_en"]
+    if para[:40] not in text:
+        errors.append(f"brand music paragraph missing in {rel}")
+
 # sitemap: every loc exists on disk, all event pages listed
 try:
     root = ET.parse(OUT / "sitemap.xml").getroot()

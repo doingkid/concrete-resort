@@ -6,6 +6,7 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 ## 構成
 
 - `data/events.json` — 開催回データ（日付・時間・ゲスト・Instagram URL・抽出確度）。未確定回は `unconfirmed` に分離し公開しない
+- `data/brand.json` — ブランドの音楽性・イベントスタイルの一元管理（代表キーワード・日英説明文）。生成時にAbout/トップ本文・メタ・JSON-LD・llms.txtへ反映。音楽性はブランド全体の傾向で、各開催回で全ジャンルがプレイされる意味ではない
 - `site.config.json` — ベースURL設定。実URL `https://concrete-resort.pages.dev`（canonical / sitemap / OGP / JSON-LD / 内部リンクはすべてここから生成）
 - `scripts/generate.py` — 静的HTML生成（トップ / about / events一覧 / 各回 / 英語版ミラー / sitemap.xml / robots.txt / llms.txt）
 - `scripts/update_from_instagram.py` — 新規投稿の取り込み補助（確度判定・重複統合・pending振り分け）
@@ -33,7 +34,7 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 - 各回MusicEvent `/events/YYYY-MM-DD/#event`（日時+09:00、会場・主催者・出演者は@id参照、料金0円、フライヤー画像、公式告知InstagramをsameAs）
 - WebPage/AboutPage/CollectionPage、BreadcrumbList、アーカイブのItemList、トップのFAQPage
 
-新規開催回・出演者は `data/events.json` に追加するだけで、HTML・構造化データ・sitemap・llms.txtが生成時に自動で整合します。JSON-LDを手編集しないこと。音楽ジャンルは公式情報に明記がないため構造化データに入れていません（明記されたら追加を検討）。
+新規開催回・出演者は `data/events.json` に追加するだけで、HTML・構造化データ・sitemap・llms.txtが生成時に自動で整合します。JSON-LDを手編集しないこと。音楽性・スタイルは `data/brand.json` で一元管理し、Organizationの `knowsAbout`（音楽性）/`keywords`（スタイル）とWebSiteの `keywords` に反映します（`genre` はOrganization/MusicEventの適用対象外のため使わない）。各回MusicEventにはブランドのジャンル一覧を付けません（毎回全ジャンルがプレイされる誤認を避けるため）。
 
 料金表記は全ページ共通で「エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）」、予約不要、キャッシュオン。
 

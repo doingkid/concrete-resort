@@ -4,7 +4,7 @@ Reads data/events.json + site.config.json, writes docs/ (GitHub Pages source).""
 import html
 import json
 import shutil
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -74,7 +74,6 @@ def event_jsonld(e, lang):
 # snapshot-push only accepts UTF-8 text, not binary WebP.
 # Editions without a flyer field simply render without artwork.
 TODAY = datetime.now(timezone(timedelta(hours=9))).date()
-MAP = "https://www.google.com/maps/search/?api=1&query=SHAKE%26BAKE+%E4%B8%89%E5%B3%B6"
 
 
 def translated(lang, ja, en):
@@ -288,6 +287,96 @@ def room_photo(lang):
 </figure>"""
 
 
+def venue_map(lang):
+    coordinates = "35.1195778,138.9130616"
+    apple = "https://maps.apple.com/directions?" + urlencode({
+        "destination": coordinates, "mode": "walking",
+    })
+    google = "https://www.google.com/maps/dir/?" + urlencode({
+        "api": 1, "destination": "SHAKE AND BAKE, Mishima, Shizuoka",
+        "destination_place_id": "ChIJH-Q37UaRGWARyuyiJfFJ42c", "travelmode": "walking",
+    })
+    osm = "https://www.openstreetmap.org/export/embed.html?" + urlencode({
+        "bbox": "138.9088,35.1179,138.9151,35.1210",
+        "layer": "mapnik", "marker": coordinates,
+    })
+    caption = translated(lang, "三島広小路駅から徒歩約4分。会場はグリッドビルの3階です。",
+                         "About a four-minute walk from Mishima-Hirokoji Station. The event is on the third floor of the Grid Building.")
+    title = translated(lang, "SHAKE&BAKE 3F 周辺の地図", "Map of the area around SHAKE&BAKE 3F")
+    directions = translated(lang, "地図アプリで徒歩ルートを開く", "Open walking directions")
+    return f"""<figure class="venue-map">
+<iframe src="{esc(osm)}" title="{esc(title)}" loading="lazy"></iframe>
+<figcaption>{caption}</figcaption>
+</figure>
+<div class="map-links" role="group" aria-label="{directions}">
+{action(apple, translated(lang, "Appleマップ", "Apple Maps"))}
+{action(google, translated(lang, "Googleマップ", "Google Maps"))}
+</div>"""
+
+
+DRINKS = (
+    ("ビール", "Beer", (
+        ("ハートランド（瓶）", "Heartland (bottle)", 700),
+        ("サッポロ赤星（中瓶）", "Sapporo Akaboshi (medium bottle)", 1000),
+        ("ノンアルコールビール", "Non-alcoholic beer", 600),
+    )),
+    ("サワー・ハイボールほか", "Sours, highballs and cocktails", (
+        ("あらごしみかん", "Aragoshi mandarin liqueur", 600),
+        ("あらごしユズ", "Aragoshi yuzu liqueur", 600),
+        ("レモンサワー", "Lemon sour", 600),
+        ("グレープフルーツサワー", "Grapefruit sour", 600),
+        ("パインサワー", "Pineapple sour", 600),
+        ("カシスソーダ", "Cassis and soda", 600),
+        ("ラムコーク", "Rum and cola", 600),
+        ("ラムトニック", "Rum and tonic", 600),
+        ("コアントロートニック", "Cointreau and tonic", 600),
+        ("角ハイボール", "Suntory Kaku highball", 600),
+        ("コークハイ", "Whisky and cola", 700),
+        ("ジンジャーハイ", "Whisky and ginger ale", 700),
+    )),
+    ("焼酎", "Shochu", (
+        ("ウーロンハイ", "Shochu with oolong tea", 500),
+        ("ジャスミンハイ", "Shochu with jasmine tea", 500),
+        ("緑茶ハイ", "Shochu with green tea", 500),
+        ("黒霧島", "Kuro Kirishima", 500),
+        ("鳥飼", "Torikai", 800),
+    )),
+    ("テキーラ 1800（シルバー・クエルボ）", "1800 tequila (Cuervo Silver)", (
+        ("小", "Small", 500),
+        ("大", "Large", 1000),
+    )),
+)
+
+
+def drinks_menu(lang):
+    title = translated(lang, "ドリンクメニュー", "Drinks menu")
+    note = translated(lang, "税込。ドリンクはキャッシュオン（その都度払い）。",
+                      "Prices include tax. Drinks are pay-as-you-go.")
+    photo = translated(lang, "黒板メニューの写真", "Photo of the drinks chalkboard")
+    full = translated(lang, "写真を拡大", "Open full-size photo")
+    groups = []
+    for i, (ja, en, drinks) in enumerate(DRINKS):
+        rows = "".join(
+            f'<div><dt>{esc(translated(lang, drink_ja, drink_en))}</dt><dd>¥{price:,}</dd></div>'
+            for drink_ja, drink_en, price in drinks
+        )
+        expanded = " open" if i == 0 else ""
+        groups.append(f"""<details class="drink-group"{expanded}>
+<summary>{esc(translated(lang, ja, en))}</summary><dl>{rows}</dl>
+</details>""")
+    return f"""<section id="menu" class="menu-section">
+<div class="section-head"><h2>{title}</h2></div>
+<p class="note">{note}</p>
+<div class="menu-grid">
+<div class="drink-list">{''.join(groups)}</div>
+<figure class="menu-board">
+<a href="/assets/drinks-board.webp" aria-label="{full}"><img src="/assets/drinks-board.webp"
+width="1152" height="1536" alt="{photo}" loading="lazy" decoding="async"></a>
+<figcaption><a href="/assets/drinks-board.webp">{full} {direction()}</a></figcaption>
+</figure>
+</div></section>"""
+
+
 def home_page(lang):
     ja = lang == "ja"
     title = translated(lang, "CONCRETE RESORT | 三島・SHAKE&BAKE 3FのDJイベント",
@@ -321,9 +410,9 @@ def home_page(lang):
     hero = instagram_hero(lang)
     archive_link = action(localized(lang, "/events/"), translated(lang, "開催一覧へ", "Full archive"))
     about_link = action(localized(lang, "/about/"), translated(lang, "CONCRETE RESORTについて", "About CONCRETE RESORT"))
-    map_link = action(MAP, translated(lang, "地図を開く", "Open map"))
-    tagline = translated(lang, "本町の3階、ソファで一杯。",
-                         "A sofa, a drink and a few good records.")
+    menu_link = action(localized(lang, "/about/#menu"), translated(lang, "ドリンクメニュー", "Drinks menu"))
+    tagline = translated(lang, "ソファでのんびりお酒を飲むDJイベント",
+                         "A monthly DJ event at SHAKE&amp;BAKE 3F.")
     intro = translated(
         lang,
         "静岡県三島市、SHAKE&amp;BAKEの3階で開く月1回のDJイベント。ふらっと一杯だけでも、ソファでゆっくり選曲を楽しんでも。ホストはNakkasonとNoby。ゲストDJやオープンデッキの回もあります。",
@@ -347,9 +436,9 @@ def home_page(lang):
 <div class="section-bar">{archive}{archive_link}</div>
 {archive_rows(past[:5], lang)}
 </section>
-<section class="visit-section"><div class="shell visit-grid">
-<div>{visit}<p class="intro">{intro}</p>{about_link}{room_photo(lang)}</div>
-<div>{table(visit_rows(lang))}{map_link}</div>
+<section id="access" class="visit-section"><div class="shell visit-grid">
+<div>{visit}<p class="intro">{intro}</p><div class="visit-links">{about_link}{menu_link}</div>{room_photo(lang)}</div>
+<div>{venue_map(lang)}{table(visit_rows(lang))}</div>
 </div></section>
 <section class="shell faq-section">
 {questions}<dl class="faq">{faq_html}</dl>
@@ -425,12 +514,12 @@ def about_page(lang):
     visit = heading("Visit", translated(lang, "会場とアクセス", "Venue &amp; access"))
     archive_url = localized(lang, "/events/")
     archive_label = translated(lang, "開催アーカイブ", "Event archive")
-    map_label = translated(lang, "地図を開く", "Open map")
     body = page_intro(about_title, lead, "Mishima, Shizuoka")
     body += f"""<div class="shell about-body">
 <section class="about-concept"><div>{about}<p>{intro}</p><p>{decks}</p></div>{room_photo(lang)}</section>
 <section class="split-section">{timeline}<div>{table(history)}<p>{specials}</p>{action(archive_url, archive_label)}</div></section>
-<section class="split-section">{visit}<div>{table(visit_rows(lang))}{action(MAP, map_label)}</div></section>
+<section id="access" class="split-section">{visit}<div>{venue_map(lang)}{table(visit_rows(lang))}</div></section>
+{drinks_menu(lang)}
 </div>"""
     return page(lang, localized(lang, "/about/"), title, desc, body)
 

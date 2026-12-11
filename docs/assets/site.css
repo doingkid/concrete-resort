@@ -245,3 +245,40 @@ tr:last-child > * { border-bottom: 1px solid var(--line); }
   .faq { grid-template-columns: 1fr 1fr; gap: 0 7%; }
   .faq > div:nth-last-child(2) { border-bottom: 1px solid var(--line); }
 }
+
+.venue-map { border: 1px solid var(--line); background: var(--paper); }
+.venue-map iframe {
+  display: block;
+  width: 100%;
+  height: clamp(195px, 49vw, 300px);
+  border: 0;
+}
+.venue-map figcaption {
+  display: block;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: .84rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.map-links, .visit-links { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.map-links { margin-top: 4px; margin-bottom: 24px; }
+.map-links .action { min-width: 7.5rem; }
+.menu-section { margin-top: clamp(40px, 7vw, 82px); padding-top: 28px; border-top: 1px solid var(--line); }
+.menu-section > .note { margin-top: 9px; }
+.menu-grid { display: grid; gap: 24px; margin-top: 22px; }
+.drink-list { min-width: 0; border-top: 1px solid var(--line); }
+.drink-group { border-bottom: 1px solid var(--line); }
+.drink-group summary { cursor: pointer; min-height: 48px; padding-block: 12px; font-weight: 750; }
+.drink-group summary::marker { color: var(--muted); }
+.drink-group dl { margin-bottom: 12px; }
+.drink-group dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding-block: 4px; }
+.drink-group dt { min-width: 0; overflow-wrap: anywhere; }
+.drink-group dd { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.menu-board { max-width: 390px; }
+.menu-board img { width: 100%; }
+.menu-board figcaption { padding-top: 4px; }
+.menu-board figcaption a { min-height: 44px; align-content: center; }
+@media (min-width: 680px) {
+  .menu-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 7%; }
+}

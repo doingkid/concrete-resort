@@ -1,4 +1,4 @@
-# CONCRETE RESORT 公式サイト
+# CONCRETE RESORT
 
 ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されやすくするための公式サイト。
 現行はGitHub Pages（無料、リポジトリ doingkid/concrete-resort、mainブランチの /docs フォルダ公開）で運用。旧Cloudflare Workers版は判断待ちで残置。依存ライブラリなし（Python標準ライブラリのみ）。

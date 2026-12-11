@@ -209,11 +209,16 @@ tr:last-child > * { border-bottom: 1px solid var(--line); }
 .print-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; margin-top: 25px; }
 .about-concept .room-photo { margin-top: 0; }
 .split-section { border-top: 1px solid var(--line); padding-top: 28px; }
+.detail-body.has-art {
+  grid-template-areas: "poster" "details";
+  padding-block-start: clamp(20px, 3.5vw, 48px);
+}
+.detail-body.has-art > div { grid-area: details; }
 .detail-body table { margin-top: 15px; }
 .detail-body table + .section-head { margin-top: 36px; }
 .event-note { margin-top: 10px; }
 .event-actions { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 12px; }
-.detail-poster { max-width: 530px; }
+.detail-poster { grid-area: poster; max-width: 530px; }
 
 .site-footer { background: var(--deep); padding-block: 33px; }
 .footer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 30px; }
@@ -237,7 +242,12 @@ tr:last-child > * { border-bottom: 1px solid var(--line); }
   .row-time { text-align: right; }
   .visit-grid, .about-concept { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7%; align-items: start; }
   .split-section { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 7%; }
-  .detail-body.has-art { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 7%; align-items: start; }
+  .detail-body.has-art {
+    grid-template-areas: "poster details";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 7%;
+    align-items: start;
+  }
   .detail-body:not(.has-art) { grid-template-columns: minmax(0, 760px); }
   .print-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 }

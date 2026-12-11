@@ -665,8 +665,8 @@ def about_page(lang):
     )
     decks = translated(
         lang,
-        "ホストはNakkasonとNoby。ゲストをお呼びする回もあれば、オープンデッキの回もあります。オープンデッキの回は、雰囲気に合いそうな選曲なら、来た人がその場でDJできる飛び込み制です。レコードでもPCでも持ち込んで、何かかけてください。はげしすぎない曲が合うかも。",
-        "Hosted by Nakkason and Noby. Some months we invite guests; some months it's open decks, where anyone who shows up can play, as long as it fits the mood of the room. Bring records or a laptop and play something. Nothing too intense fits best.",
+        "ホストはNakkasonとNoby。ゲストをお呼びする回もあれば、オープンデッキで飛び込み歓迎の回もあります。オープンデッキのときは、レコードでもPCでも持ち込んで、何かかけてください。はげしすぎない曲が合うかも。",
+        "Hosted by Nakkason and Noby. Some months we invite guests; some months it's open decks — bring records or a laptop and play something. Nothing too intense fits best.",
     )
     history = [
         (translated(lang, "2024年11月", "Nov 2024"), translated(lang, "シェイクアンドベイク3階を知ってもらうために始めた、深夜の定期営業イベントでした。", "Started late at night, to get people up to SHAKE&amp;BAKE’s third floor.")),
@@ -750,14 +750,14 @@ def home_faq(lang):
             ("予約は必要ですか？料金はいくらですか？", "予約はいりません。入場は無料で、ドネーション歓迎。ドリンクはその都度払いです。"),
             ("会場はどこですか？", "シェイクアンドベイク（SHAKE&BAKE）の3階です。静岡県三島市本町6-6、グリッドビル3階。三島広小路駅から歩いて4分くらいです。"),
             ("一人でも行けますか？", "もちろん。ソファに座って一杯、くらいの感じなので、一人でふらっと寄ってもらえたら嬉しいです。"),
-            ("DJとして参加できますか？", "オープンデッキの回は、場の雰囲気に合いそうなら、来た人がその場でDJできます。レコードでもPCでも持ち込んで、何かかけてください。どの回がオープンデッキかはInstagram（@concrete_resort）でお知らせします。"),
+            ("DJとして参加できますか？", "オープンデッキの回は、場の雰囲気に合いそうなら、来た人がその場でDJできます。レコードでもPCでも持ち込んで、何かかけてください。"),
         ]
     return [
         ("When is CONCRETE RESORT held?", "Usually the third Sunday of the month, 15:00–21:00. Special editions and changes are announced on Instagram (@concrete_resort)."),
         ("Do I need a reservation? How much does it cost?", "No reservation needed. Entry is free, donations welcome, and drinks are pay-as-you-go."),
         ("Where is the venue?", "SHAKE&BAKE, on the 3rd floor of the Grid Building, 6-6 Honcho, Mishima, Shizuoka. About a 4-minute walk from Mishima-Hirokoji Station (Izuhakone Railway Sunzu Line)."),
         ("Can I come alone?", "Of course. Grab a seat on the sofa and a drink — plenty of people come on their own."),
-        ("Can I DJ?", "On open-decks dates, anyone who shows up can play, as long as it fits the mood of the room — just bring records or a laptop. We announce open-decks dates on Instagram (@concrete_resort)."),
+        ("Can I DJ?", "On open-decks dates, anyone who shows up can play, as long as it fits the mood of the room — just bring records or a laptop."),
     ]
 
 

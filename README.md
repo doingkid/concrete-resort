@@ -32,6 +32,18 @@ python3 scripts/generate.py
 python3 scripts/validate.py
 ```
 
+## トップのInstagram画像
+
+トップは `data/latest_instagram.json` の投稿画像を表示し、元投稿にリンクします。更新時は @concrete_resort の投稿日時で新着を確認し、最新投稿の画像（カルーセルは先頭、動画はカバー）を WebP にして次を実行します。開催日や次回開催の判定は従来どおり `data/events.json` が担当します。
+
+```sh
+python3 scripts/update_from_instagram.py latest \
+  --instagram "$post_url" --posted-on "$posted_on" \
+  --image "$webp_path" --width "$width" --height "$height"
+```
+
+コマンドは画像と投稿情報を保存し、生成・検証まで実行します。Museの新着取得で使う場合は、開催データの確度判定とは別にこのコマンドを実行し、`data/latest_instagram.json`、`assets/instagram/`、`docs/` を同じコミットでpushしてください。
+
 ## フライヤー
 
 `assets/prints/YYYY-MM-DD.webp` と `generate.py` の `FLYERS` に登録した公式投稿IDを開催データと照合し、アーカイブと詳細ページに表示します。投稿IDが一致しない回や画像を登録していない回も、従来どおり開催情報と元のInstagram投稿へのリンクが生成されます。現在の画像4点は各回詳細の公式Instagram告知が出典です。`room.webp` は2025年3月22日回のフライヤーに使われた会場写真の一部です。

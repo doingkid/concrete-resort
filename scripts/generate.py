@@ -212,14 +212,31 @@ def next_section(lang, upcoming):
 </section>"""
 
 
-def poster(e, lang, hero=False):
-    art = flyer_image(e, lang, eager=hero)
+def poster(e, lang):
     title = translated(lang, "フライヤーを見る", "View this edition")
-    caption = translated(lang, "当時のフライヤー", "From the archive") if hero else title
-    return f"""<figure class="poster{' hero-poster' if hero else ''}">
-<a class="poster-art" href="{issue_path(e, lang)}">{art}</a>
+    return f"""<figure class="poster">
+<a class="poster-art" href="{issue_path(e, lang)}">{flyer_image(e, lang)}</a>
 <figcaption><time datetime="{e['date']}">{e['date'].replace('-', '.')}</time>
-<a href="{issue_path(e, lang)}">{caption} {direction()}</a></figcaption>
+<a href="{issue_path(e, lang)}">{title} {direction()}</a></figcaption>
+</figure>"""
+
+
+def instagram_hero(lang):
+    manifest = ROOT / "data/latest_instagram.json"
+    if not manifest.is_file():
+        return ""
+    post = json.loads(manifest.read_text(encoding="utf-8"))
+    image = post["image"]
+    url = esc(post["url"])
+    day = date.fromisoformat(post["posted_on"])
+    label = translated(lang, "Instagramの最新投稿", "Latest Instagram post")
+    alt = esc(translated(lang, "CONCRETE RESORTのInstagram投稿画像", "CONCRETE RESORT Instagram post image"))
+    link = translated(lang, "投稿を見る", "View post")
+    return f"""<figure class="poster hero-poster" aria-label="{label}">
+<a class="poster-art" href="{url}"><img src="/{esc(image)}" alt="{alt}"
+ width="{post['width']}" height="{post['height']}" fetchpriority="high" decoding="async"></a>
+<figcaption><span>Instagram · <time datetime="{day}">{day:%Y.%m.%d}</time></span>
+<a href="{url}">{link} {direction()}</a></figcaption>
 </figure>"""
 
 
@@ -303,8 +320,7 @@ def home_page(lang):
     ]}
     past = [e for e in events if e["date"] < TODAY.isoformat()]
     upcoming = next((e for e in reversed(events) if e["date"] >= TODAY.isoformat()), None)
-    illustrated = [e for e in past if flyer_for(e)]
-    hero = poster(illustrated[0], lang, hero=True) if illustrated else ""
+    hero = instagram_hero(lang)
     archive_link = action(localized(lang, "/events/"), translated(lang, "開催一覧へ", "Full archive"))
     about_link = action(localized(lang, "/about/"), translated(lang, "CONCRETE RESORTについて", "About CONCRETE RESORT"))
     map_link = action(MAP, translated(lang, "地図を開く", "Open map"))

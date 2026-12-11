@@ -1,0 +1,87 @@
+# CONCRETE RESORT 公式サイト
+
+ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されやすくするための公式サイト。
+現行はGitHub Pages（無料、リポジトリ doingkid/concrete-resort、mainブランチの /docs フォルダ公開）で運用。旧Cloudflare Workers版は判断待ちで残置。依存ライブラリなし（Python標準ライブラリのみ）。
+
+## 構成
+
+- `data/events.json` — 開催回データ（日付・時間・ゲスト・Instagram URL・抽出確度）。未確定回は `unconfirmed` に分離し公開しない
+- `site.config.json` — ベースURL設定。実URL `https://doingkid.github.io/concrete-resort`（canonical / sitemap / OGP / JSON-LD / 内部リンクprefixはすべてここから生成）
+- `scripts/generate.py` — 静的HTML生成（トップ / about / events一覧 / 各回 / 英語版ミラー / sitemap.xml / robots.txt / llms.txt）
+- `scripts/update_from_instagram.py` — 新規投稿の取り込み補助（確度判定・重複統合・pending振り分け）
+- `scripts/validate.py` — リンク切れ・JSON-LD・必須表記の検証
+- `docs/` — 生成物（GitHub Pages公開対象。.nojekyll含む）
+- `scripts/deploy.py` / `wrangler.jsonc` — 旧Cloudflare Workers用（現行では使わない。認証情報はファイルに書かない）
+
+## ページ構成
+
+- `/` トップ（次回開催＝未来回があればそれ、なければ基本ルール表示／概要／基本情報／直近アーカイブ／FAQ）
+- `/about/` CONCRETE RESORTとは（沿革2024年11月開始／ホスト／会場アクセス／楽しみ方）
+- `/events/` 全開催回アーカイブ（新しい順）
+- `/events/YYYY-MM-DD/` 各回（Event構造化データ、offers price 0、location、organizer）
+- 英語版は `/en/` 配下にミラーし hreflang で相互リンク
+- `/sitemap.xml` `/robots.txt`（AIクローラー許可）`/llms.txt`
+
+料金表記は全ページ共通で「エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）」、予約不要、キャッシュオン。
+
+## ローカル生成・検証
+
+```sh
+python3 scripts/generate.py
+python3 scripts/validate.py
+```
+
+## デプロイ（現行: GitHub Pages）
+
+公開URL: https://doingkid.github.io/concrete-resort/
+（リポジトリ doingkid/concrete-resort、mainブランチ /docs フォルダ）
+
+更新は生成してリポジトリへpushするだけ。認証情報はGitHub connector内にあり、ファイルに書かない。
+
+```sh
+python3 scripts/generate.py   # docs/ 再生成
+python3 scripts/validate.py   # リンク切れ・JSON-LD・必須表記チェック
+# その後 Muse の GitHub connector（push-files）でプロジェクト一式を main へpush
+```
+
+## 旧Cloudflare版（残置・判断待ち）
+
+公開URL: https://concrete-resort.ew-smopuim.workers.dev/（Worker名 `concrete-resort`）
+再デプロイは `scripts/deploy.py`（connector経由）。現行の正はGitHub Pages側。
+
+`scripts/deploy.py` の中身（公式 Direct Uploads 方式）:
+1. `POST /accounts/{id}/workers/scripts/concrete-resort/assets-upload-session` にmanifest登録
+2. 返ってきたbucketごとに `POST /accounts/{id}/workers/assets/upload?base64=true`
+   （AuthorizationはセッションJWT。ファイル本文はgzip+base64でconnectorのexecuteコードに埋め込む）
+3. `PUT /accounts/{id}/workers/scripts/concrete-resort` のmetadataに
+   `assets.jwt`（完了トークン）と `assets.config`（html_handling: auto-trailing-slash /
+   not_found_handling: 404-page）を指定してデプロイ
+4. `POST .../workers/scripts/concrete-resort/subdomain` でworkers.devを有効化（previewsは無効）
+
+残タスク:
+- Instagramプロフィールのリンクに公式サイトURLを設定する
+- Google Search Console / Bing Webmaster Tools に sitemap.xml を登録する（任意・無料）
+
+有料プラン・独自ドメインは事前承認制（勝手に取得しない）。
+
+## 自動更新の設計（Instagram起点・手作業原則不要）
+
+既存の投稿フローは変更しない。Museのcronエージェントが定期実行（例: 毎日1回）で以下を行う:
+
+1. 連携済みInstagram（@concrete_resort）の `posts` を取得し、`data/events.json` の既知URLと照合して新規投稿を検知
+2. 新規投稿についてキャプションと `media-understanding`（フライヤー画像解析）から日付・時間・ゲストを抽出
+3. 確度判定:
+   - キャプションとフライヤーで日付・時間が一致 → 自動で `events.json` に追加し公開
+   - 片方のみ／不一致／日付が読み取れない → `data/pending.json` に記録し、**公開せずユーザー確認**に回す
+   - 既存回と同じ日付の追加投稿は、回を増やさずInstagram URLだけ追記（重複統合）
+4. `generate.py` → `validate.py` → GitHubへpush（docs/含む。GitHub connector経由）
+5. キャプション原文は保存・転載しない（抽出した事実のみ保持）。Instagram APIの429が出たらその回は停止する
+
+cron化に必要なもの:
+- GitHub connectorの連携維持（認証はconnector内。トークンの平文保管はしない）
+- Muse側のcronジョブ登録（頻度は毎日1回程度で十分。投稿直後に反映したい場合のみ増やす）
+- pending発生時のユーザー通知先（このチャット）
+
+## 既知の未確定事項
+
+- 2025年12月・2026年7月はInstagram投稿がなく開催有無を確認できないため、アーカイブに含めていない（`events.json` の `unconfirmed` 参照）

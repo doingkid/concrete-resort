@@ -1,0 +1,10 @@
+{
+  // Cloudflare Workers Static Assets（無料プランで運用可能）
+  // デプロイ: npx wrangler deploy（要Cloudflareアカウント認証。トークンは環境変数/シークレット保管、ファイルに書かない）
+  "name": "concrete-resort",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}

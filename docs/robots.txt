@@ -22,4 +22,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://doingkid.github.io/concrete-resort/sitemap.xml
+Sitemap: https://concrete-resort.pages.dev/sitemap.xml

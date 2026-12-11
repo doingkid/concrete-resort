@@ -1,18 +1,18 @@
 # CONCRETE RESORT
 
 ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されやすくするための公式サイト。
-現行はGitHub Pages（無料、リポジトリ doingkid/concrete-resort、mainブランチの /docs フォルダ公開）で運用。旧Cloudflare Workers版は2026-12-11に削除済み。依存ライブラリなし（Python標準ライブラリのみ）。
+現行はCloudflare Pages（無料、プロジェクト concrete-resort、https://concrete-resort.pages.dev/ ）で運用。GitHubリポジトリ doingkid/concrete-resort の main ブランチへpushすると自動デプロイされる（build出力 docs/）。旧Cloudflare Workers版は2026-12-11に削除済み。依存ライブラリなし（Python標準ライブラリのみ）。
 
 ## 構成
 
 - `data/events.json` — 開催回データ（日付・時間・ゲスト・Instagram URL・抽出確度）。未確定回は `unconfirmed` に分離し公開しない
-- `site.config.json` — ベースURL設定。実URL `https://doingkid.github.io/concrete-resort`（canonical / sitemap / OGP / JSON-LD / 内部リンクprefixはすべてここから生成）
+- `site.config.json` — ベースURL設定。実URL `https://concrete-resort.pages.dev`（canonical / sitemap / OGP / JSON-LD / 内部リンクはすべてここから生成）
 - `scripts/generate.py` — 静的HTML生成（トップ / about / events一覧 / 各回 / 英語版ミラー / sitemap.xml / robots.txt / llms.txt）
 - `scripts/update_from_instagram.py` — 新規投稿の取り込み補助（確度判定・重複統合・pending振り分け）
 - `scripts/validate.py` — リンク切れ・JSON-LD・必須表記の検証
 - `scripts/webp_to_svg.py` — WebPをbase64埋め込みSVG（テキスト）に変換。GitHub connectorのsnapshot-pushがUTF-8テキスト専用でバイナリをpushできないため、フライヤー等の画像はこの形式で持つ
 - `assets/` — 共通CSS、ローカルフォント、フライヤー。生成時に `docs/assets/` へコピー
-- `docs/` — 生成物（GitHub Pages公開対象。.nojekyll含む）
+- `docs/` — 生成物（Cloudflare Pagesのbuild出力ディレクトリ）
 - `scripts/deploy.py` / `wrangler.jsonc` — 旧Cloudflare Workers用（現行では使わない。認証情報はファイルに書かない）
 
 ## ページ構成
@@ -49,12 +49,12 @@ python3 scripts/update_from_instagram.py latest \
 
 各回のフライヤーは、その回の公式Instagram告知投稿の画像（カルーセルは先頭）を幅800pxのWebPに軽量化し、`scripts/webp_to_svg.py` でbase64埋め込みSVGに変換して `assets/flyers/YYYY-MM-DD.svg` に保存、`data/events.json` の各回に `flyer` / `flyer_width` / `flyer_height` を登録します（GitHub connectorのsnapshot-pushがテキスト専用のため。表示は通常の `<img>`）。新規回追加時は `update_from_instagram.py add --flyer-image <WebP> --flyer-width 800 --flyer-height 1000` で変換・登録まで自動で行えます。アーカイブのフライヤー欄と各回詳細ページ（日英）に表示され、MusicEvent構造化データの `image` にも入ります。2024-11-16〜2026-11-15の全23回分を掲載済み。`flyer` 未登録の回も、従来どおり開催情報と元のInstagram投稿へのリンクが生成されます。`assets/prints/` の4点は旧方式の名残で現行生成では使いません。`room.webp` は2025年3月22日回のフライヤーに使われた会場写真の一部です。
 
-## デプロイ（現行: GitHub Pages）
+## デプロイ（現行: Cloudflare Pages）
 
-公開URL: https://doingkid.github.io/concrete-resort/
-（リポジトリ doingkid/concrete-resort、mainブランチ /docs フォルダ）
+公開URL: https://concrete-resort.pages.dev/
+（Cloudflare Pagesプロジェクト concrete-resort。GitHubリポジトリ doingkid/concrete-resort の main ブランチへpushすると自動デプロイ、build出力 docs/、ビルドコマンドなし。Cloudflare Web Analytics有効）
 
-更新は生成してリポジトリへpushするだけ。認証情報はGitHub connector内にあり、ファイルに書かない。
+更新は生成してリポジトリへpushするだけ。認証情報はGitHub connector内にあり、ファイルに書かない。旧GitHub Pages（https://doingkid.github.io/concrete-resort/）は移行期の誘導用。
 
 ```sh
 python3 scripts/generate.py   # docs/ 再生成
@@ -64,7 +64,7 @@ python3 scripts/validate.py   # リンク切れ・JSON-LD・必須表記チェ�
 
 ## 旧Cloudflare版（削除済み）
 
-旧公開URL https://concrete-resort.ew-smopuim.workers.dev/（Worker名 `concrete-resort`）は2026-12-11にWorkerごと削除済み（404確認済み）。現行の正はGitHub Pages側のみ。`scripts/deploy.py` は当時の手順記録として残しているだけで、現行運用では使わない。
+旧公開URL https://concrete-resort.ew-smopuim.workers.dev/（Worker名 `concrete-resort`）は2026-12-11にWorkerごと削除済み（404確認済み）。現行の正はCloudflare Pages側のみ。`scripts/deploy.py` は当時の手順記録として残しているだけで、現行運用では使わない。
 
 `scripts/deploy.py` の中身（公式 Direct Uploads 方式）:
 1. `POST /accounts/{id}/workers/scripts/concrete-resort/assets-upload-session` にmanifest登録

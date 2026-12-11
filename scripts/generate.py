@@ -296,17 +296,17 @@ def venue_map(lang):
         "api": 1, "destination": "SHAKE AND BAKE, Mishima, Shizuoka",
         "destination_place_id": "ChIJH-Q37UaRGWARyuyiJfFJ42c", "travelmode": "walking",
     })
-    osm = "https://www.openstreetmap.org/export/embed.html?" + urlencode({
-        "bbox": "138.9088,35.1179,138.9151,35.1210",
-        "layer": "mapnik", "marker": coordinates,
-    })
     caption = translated(lang, "三島広小路駅から徒歩約4分。会場はグリッドビルの3階です。",
                          "About a four-minute walk from Mishima-Hirokoji Station. The event is on the third floor of the Grid Building.")
     title = translated(lang, "SHAKE&BAKE 3F 周辺の地図", "Map of the area around SHAKE&BAKE 3F")
     directions = translated(lang, "地図アプリで徒歩ルートを開く", "Open walking directions")
+    credit = translated(lang, "国土地理院の淡色地図を加工", "Adapted from the GSI pale map")
     return f"""<figure class="venue-map">
-<iframe src="{esc(osm)}" title="{esc(title)}" loading="lazy"></iframe>
-<figcaption>{caption}</figcaption>
+<div class="venue-map-image">
+<img src="/assets/venue-map.webp" width="756" height="332" alt="{esc(title)}" loading="lazy" decoding="async">
+<span class="venue-pin" aria-hidden="true"><span>SHAKE&amp;BAKE 3F</span></span>
+</div>
+<figcaption>{caption}<small><a href="https://maps.gsi.go.jp/development/">{credit}</a></small></figcaption>
 </figure>
 <div class="map-links" role="group" aria-label="{directions}">
 {action(apple, translated(lang, "Appleマップ", "Apple Maps"))}

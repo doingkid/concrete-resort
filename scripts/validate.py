@@ -188,6 +188,42 @@ for _h in ["Strict-Transport-Security:", "Content-Security-Policy:",
     if _h not in _headers:
         errors.append(f"_headers missing: {_h}")
 
+# Structure: header nav order (Home/About/Archive/FAQ anchor), FAQ section id,
+# visible breadcrumb matching BreadcrumbList, prev/next links on event pages.
+for rel, faq_href in [("index.html", 'href="/#faq"'), ("en/index.html", 'href="/en/#faq"')]:
+    text = (OUT / rel).read_text(encoding="utf-8") if (OUT / rel).exists() else ""
+    nav_html = text.split("</nav>")[0]
+    order = [nav_html.find(f">{label}<") for label in ["Home", "About", "Archive", "FAQ"]]
+    if any(i < 0 for i in order) or order != sorted(order):
+        errors.append(f"header nav order wrong in {rel}")
+    if faq_href not in text:
+        errors.append(f"FAQ anchor link missing in {rel}")
+    if 'id="faq"' not in text:
+        errors.append(f"FAQ section id missing in {rel}")
+    # Home order: intro/basic info before past editions, FAQ last
+    sections = [text.find(marker) for marker in
+                ['class="visit-section"', 'class="shell archive-section"', 'id="faq"']]
+    if any(i < 0 for i in sections) or sections != sorted(sections):
+        errors.append(f"home section order wrong in {rel}")
+for rel, graphs in page_graphs.items():
+    if rel in ("index.html", "en/index.html", "404.html"):
+        continue
+    text = (OUT / rel).read_text(encoding="utf-8")
+    if 'class="breadcrumb"' not in text:
+        errors.append(f"visible breadcrumb missing in {rel}")
+        continue
+    for n in [x for g in graphs for x in g.get("@graph", [])]:
+        if n.get("@type") == "BreadcrumbList":
+            for item in n.get("itemListElement", []):
+                if item.get("name", "") not in text:
+                    errors.append(f"breadcrumb name not visible in {rel}: {item.get('name')}")
+for e in events:
+    for prefix in ["", "en/"]:
+        rel = f"{prefix}events/{e['date']}/index.html"
+        text = (OUT / rel).read_text(encoding="utf-8") if (OUT / rel).exists() else ""
+        if 'class="shell event-nav"' not in text:
+            errors.append(f"event prev/next nav missing in {rel}")
+
 if errors:
     print("\n".join(errors)); sys.exit(1)
 print(f"OK: {len(htmls)} html files, {len(events)} events, no broken links, "

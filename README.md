@@ -19,10 +19,10 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 
 ## ページ構成
 
-- `/` トップ（次回開催＝未来回があればそれ、なければ基本ルール表示／概要／基本情報／直近アーカイブ／FAQ）
+- `/` トップ（次回開催＝未来回があればそれ、なければ基本ルール表示／概要・基本情報／直近アーカイブ／FAQ。ヘッダーナビはHome・About・Archive・FAQ（トップ内アンカー））
 - `/about/` CONCRETE RESORTとは（沿革2024年11月開始／ホスト／会場アクセス／楽しみ方）
 - `/events/` 全開催回アーカイブ（新しい順）
-- `/events/YYYY-MM-DD/` 各回（MusicEvent構造化データ、offers price 0、location、organizer、performer）
+- `/events/YYYY-MM-DD/` 各回（MusicEvent構造化データ、offers price 0、location、organizer、performer。末尾に前の回／次の回・アーカイブへのリンク。パンくずは画面表示とBreadcrumbListで一致）
 - 英語版は `/en/` 配下にミラーし hreflang で相互リンク
 - `/sitemap.xml`（hreflang付き）`/robots.txt`（検索・回答エンジン系とAI学習系クローラーを区別して全許可）`/llms.txt`
 
@@ -60,7 +60,7 @@ python3 scripts/validate.py
 
 ## トップのInstagram画像
 
-トップは `data/latest_instagram.json` の投稿画像を表示し、元投稿にリンクします。更新時は @concrete_resort の投稿日時で新着を確認し、最新投稿の画像（カルーセルは先頭、動画はカバー）を幅800pxの WebP にして次を実行します。コマンドが base64埋め込みSVG（`assets/instagram/<投稿コード>.svg`）に変換して保存するので、pushはテキストのみで完結します。開催日や次回開催の判定は従来どおり `data/events.json` が担当します。
+トップのヒーロー画像は、次回開催が決まっていればその回のフライヤーを優先し、なければ `data/latest_instagram.json` の最新投稿画像を表示して元投稿にリンクします。更新時は @concrete_resort の投稿日時で新着を確認し、最新投稿の画像（カルーセルは先頭、動画はカバー）を幅800pxの WebP にして次を実行します。コマンドが base64埋め込みSVG（`assets/instagram/<投稿コード>.svg`）に変換して保存するので、pushはテキストのみで完結します。開催日や次回開催の判定は従来どおり `data/events.json` が担当します。
 
 ```sh
 python3 scripts/update_from_instagram.py latest \
@@ -109,6 +109,7 @@ python3 scripts/validate.py   # リンク切れ・JSON-LD・必須表記チェ�
    - 既存回と同じ日付の追加投稿は、回を増やさずInstagram URLだけ追記（重複統合）
 4. `generate.py` → `validate.py` → GitHubへpush（docs/含む。GitHub connector経由）→ Cloudflare Pages自動デプロイと公開反映を確認 → `scripts/indexnow_notify.py` で変更URLだけをIndexNowへ通知
 5. キャプション原文は保存・転載しない（抽出した事実のみ保持）。Instagram APIの429が出たらその回は停止する
+6. 新規投稿がない日も毎日再生成し、開催日の経過で「次回→過去」に変わる等の差分があれば検証→push→公開確認→IndexNow通知まで行う。生成は決定的（タイムスタンプ等なし）なので、差分がなければ何もしない（無駄なコミットを作らない）
 
 cron化に必要なもの:
 - GitHub connectorの連携維持（認証はconnector内。トークンの平文保管はしない）

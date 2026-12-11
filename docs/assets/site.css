@@ -317,3 +317,34 @@ tr:last-child > * { border-bottom: 1px solid var(--line); }
 @media (min-width: 680px) {
   .menu-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 7%; }
 }
+
+/* Visible breadcrumb (matches BreadcrumbList JSON-LD) */
+.breadcrumb { background: var(--pine); color: var(--paper); }
+.breadcrumb ol {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px;
+  list-style: none; margin: 0; padding: 10px 0 0;
+  font-family: var(--mono); font-size: .72rem; letter-spacing: .04em;
+}
+.breadcrumb li { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.breadcrumb li + li::before { content: "›"; color: var(--orange); }
+.breadcrumb a { display: inline-flex; align-items: center; min-height: 32px; }
+.breadcrumb [aria-current] { color: var(--orange); overflow-wrap: anywhere; }
+
+/* Previous / next edition navigation on event pages */
+.event-nav {
+  display: flex; flex-wrap: wrap; gap: 4px 28px;
+  border-top: 1px solid var(--line);
+  padding-block: 14px clamp(35px, 6vw, 72px);
+}
+.event-nav-link {
+  display: inline-flex; align-items: center; gap: .55em;
+  min-height: 44px; padding: 5px 0;
+  font-size: .81rem; font-weight: 750; line-height: 1.4;
+  text-decoration: none; border-bottom: 1px solid currentColor;
+}
+.event-nav-link:hover { color: #775022; }
+.event-nav-link.next { margin-inline-start: auto; }
+.event-nav-link.archive { width: 100%; border-bottom: 0; }
+
+/* FAQ anchor target (header nav) */
+#faq { scroll-margin-top: 16px; }

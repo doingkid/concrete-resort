@@ -232,8 +232,9 @@ def flyer_image(e, lang, eager=False):
 def nav(lang, path, alt):
     items = [
         ("/", "Home"),
-        ("/events/", "Archive"),
         ("/about/", "About"),
+        ("/events/", "Archive"),
+        ("/#faq", "FAQ"),
     ]
     links = []
     for relative, label in items:
@@ -285,11 +286,30 @@ def default_trail(lang, path):
     return [home]
 
 
+def breadcrumb_html(lang, trail):
+    """Visible breadcrumb matching the BreadcrumbList JSON-LD trail.
+    Skipped on the home page (single-item trail)."""
+    if len(trail) < 2:
+        return ""
+    items = []
+    for i, (name, url) in enumerate(trail):
+        if i == len(trail) - 1:
+            items.append(f'<li><span aria-current="page">{esc(name)}</span></li>')
+        else:
+            items.append(f'<li><a href="{esc(url)}">{esc(name)}</a></li>')
+    label = translated(lang, "パンくずリスト", "Breadcrumb")
+    return (f'<nav class="breadcrumb" aria-label="{label}"><div class="shell">'
+            f'<ol>{"".join(items)}</ol></div></nav>')
+
+
 def page(lang, path, title, desc, body, jsonld=None, og_image=None,
          page_type="WebPage", trail=None):
     alt = path[3:] if lang == "en" else "/en" + path
     lang_switch = localized("en" if lang == "ja" else "ja", "/") if path == "/404.html" else alt
-    body = nav(lang, path, lang_switch) + f'<main id="main">{body}</main>' + footer(lang)
+    trail = trail or default_trail(lang, path)
+    body = (nav(lang, path, lang_switch)
+            + f'<main id="main">{breadcrumb_html(lang, trail)}{body}</main>'
+            + footer(lang))
     if PREFIX:
         body = body.replace('href="/', f'href="{PREFIX}/').replace('src="/', f'src="{PREFIX}/')
     # Every page carries the same entity graph (WebSite / Organization /
@@ -374,10 +394,11 @@ def next_section(lang, upcoming):
 </section>"""
 
 
-def poster(e, lang):
+def poster(e, lang, hero=False):
     title = translated(lang, "フライヤーを見る", "View this edition")
-    return f"""<figure class="poster">
-<a class="poster-art" href="{issue_path(e, lang)}">{flyer_image(e, lang)}</a>
+    cls = "poster hero-poster" if hero else "poster"
+    return f"""<figure class="{cls}">
+<a class="poster-art" href="{issue_path(e, lang)}">{flyer_image(e, lang, eager=hero)}</a>
 <figcaption><time datetime="{e['date']}">{e['date'].replace('-', '.')}</time>
 <a href="{issue_path(e, lang)}">{title} {direction()}</a></figcaption>
 </figure>"""
@@ -564,7 +585,10 @@ def home_page(lang):
                   for q, a in faq]}
     past = [e for e in events if e["date"] < TODAY.isoformat()]
     upcoming = next((e for e in reversed(events) if e["date"] >= TODAY.isoformat()), None)
-    hero = instagram_hero(lang)
+    # Hero artwork: the next edition's flyer when one is announced, so the
+    # top image never contradicts the "next event" slot; otherwise the
+    # latest Instagram post.
+    hero = poster(upcoming, lang, hero=True) if upcoming and flyer_for(upcoming) else instagram_hero(lang)
     archive_link = action(localized(lang, "/events/"), translated(lang, "開催一覧へ", "Full archive"))
     about_link = action(localized(lang, "/about/"), translated(lang, "CONCRETE RESORTについて", "About CONCRETE RESORT"))
     menu_link = action(localized(lang, "/about/#menu"), translated(lang, "ドリンクメニュー", "Drinks menu"))
@@ -589,15 +613,15 @@ def home_page(lang):
 {next_section(lang, upcoming)}
 {hero}
 </div></section>
-<section class="shell archive-section">
-<div class="section-bar">{archive}{archive_link}</div>
-{archive_rows(past[:5], lang)}
-</section>
 <section id="access" class="visit-section"><div class="shell visit-grid">
 <div>{visit}<p class="intro">{intro}</p><div class="visit-links">{about_link}{menu_link}</div>{room_photo(lang)}</div>
 <div>{venue_map(lang)}{table(visit_rows(lang))}</div>
 </div></section>
-<section class="shell faq-section">
+<section class="shell archive-section">
+<div class="section-bar">{archive}{archive_link}</div>
+{archive_rows(past[:5], lang)}
+</section>
+<section id="faq" class="shell faq-section">
 {questions}<dl class="faq">{faq_html}</dl>
 </section>"""
     return page(lang, localized(lang, "/"), title, desc, body, jsonld,
@@ -692,6 +716,34 @@ def about_page(lang):
                 og_image="/assets/room.webp", page_type="AboutPage")
 
 
+def event_nav(e, lang):
+    """Previous / next edition links so event pages are not dead ends.
+    The next link is labelled 次回開催 / Next event when it points at the
+    upcoming edition from a past one."""
+    chronological = list(reversed(events))
+    index = next(i for i, item in enumerate(chronological) if item["date"] == e["date"])
+    links = []
+    if index > 0:
+        prev = chronological[index - 1]
+        label = translated(lang, "前の回", "Previous edition")
+        links.append(f'<a class="event-nav-link prev" href="{issue_path(prev, lang)}">'
+                     f'<span aria-hidden="true">←</span> {label} '
+                     f'<time datetime="{prev["date"]}">{prev["date"].replace("-", ".")}</time></a>')
+    if index < len(chronological) - 1:
+        nxt = chronological[index + 1]
+        is_next_event = e["date"] < TODAY.isoformat() <= nxt["date"]
+        label = translated(lang, "次回開催" if is_next_event else "次の回",
+                           "Next event" if is_next_event else "Next edition")
+        links.append(f'<a class="event-nav-link next" href="{issue_path(nxt, lang)}">'
+                     f'{label} <time datetime="{nxt["date"]}">{nxt["date"].replace("-", ".")}</time> '
+                     f'<span aria-hidden="true">→</span></a>')
+    archive_label = translated(lang, "アーカイブへ戻る", "Back to archive")
+    links.append(f'<a class="event-nav-link archive" href="{localized(lang, "/events/")}">'
+                 f'{archive_label} {direction()}</a>')
+    aria = translated(lang, "前後の開催回", "Other editions")
+    return f'<nav class="shell event-nav" aria-label="{aria}">{"".join(links)}</nav>'
+
+
 def event_page(e, lang):
     day = e["date"]
     title = e.get("title", "CONCRETE RESORT")
@@ -709,7 +761,6 @@ def event_page(e, lang):
         + " Free entry, donations welcome.",
     )
     body = page_intro(esc(title), subtitle)
-    archive_label = translated(lang, "開催アーカイブへ", "Back to archive")
     details = visit_rows(lang, e)
     if names:
         details.insert(-1, (translated(lang, "出演", "Lineup"), esc(names)))
@@ -733,9 +784,9 @@ def event_page(e, lang):
 {table(details)}
 {timetable}
 <div class="event-actions">{''.join(original_links)}</div>
-{action(localized(lang, "/events/"), archive_label)}
 </div>"""
     body += f'<div class="shell detail-body{" has-art" if art else ""}">{content}{art}</div>'
+    body += event_nav(e, lang)
     trail = [("CONCRETE RESORT", localized(lang, "/")),
              (translated(lang, "開催アーカイブ", "Archive"), localized(lang, "/events/")),
              (f"{title} {day}", issue_path(e, lang))]

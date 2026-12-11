@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """CONCRETE RESORT static site generator. Python stdlib only, no dependencies.
 Reads data/events.json + site.config.json, writes docs/ (GitHub Pages source)."""
+import hashlib
 import html
 import json
+import re
 import shutil
 from urllib.parse import urlencode, urlparse
 from datetime import date, datetime, timedelta, timezone
@@ -49,33 +51,115 @@ def guests_text(e, lang):
         parts.append("Open Decks（飛び込み歓迎）" if lang == "ja" else "Open Decks")
     return " / ".join(parts)
 
+# --- Entity graph (Schema.org JSON-LD) -------------------------------------
+# Persistent @ids so search engines / AI can treat CONCRETE RESORT as one
+# brand entity across every page. The Organization is an event brand, not a
+# venue: no BarOrPub / openingHours, so it is not mistaken for a permanent shop/bar.
+ORG_ID = BASE + "/#organization"
+WEBSITE_ID = BASE + "/#website"
+VENUE_ID = BASE + "/#venue-shake-and-bake"
+HOSTS = ["Nakkason", "Noby"]
+
+
+def person_id(name):
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    if not slug:
+        slug = "dj-" + hashlib.sha1(name.encode("utf-8")).hexdigest()[:8]
+    return f"{BASE}/#person-{slug}"
+
+
+def person_node(name):
+    return {"@type": "Person", "@id": person_id(name), "name": name}
+
+
+def organization_node(lang):
+    return {
+        "@type": "Organization", "@id": ORG_ID,
+        "name": "CONCRETE RESORT", "alternateName": "コンクリートリゾート",
+        "url": BASE + "/", "sameAs": [IG], "foundingDate": "2024-11",
+        "logo": BASE + "/assets/favicon.svg",
+        "description": translated(
+            lang,
+            "静岡県三島市のSHAKE&BAKE 3Fで原則毎月第3日曜日15:00-21:00に開催される、ソファでのんびりお酒を飲むDJイベント。2024年11月開始。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。",
+            "A relaxed monthly DJ event at SHAKE&BAKE 3F in Mishima, Shizuoka, Japan, held in principle on the third Sunday of every month, 15:00-21:00, since November 2024. No reservation needed, free entrance, donations welcome, pay-as-you-go drinks.",
+        ),
+        "areaServed": {"@type": "City", "name": "三島市",
+                       "containedInPlace": {"@type": "AdministrativeArea", "name": "静岡県"}},
+        "member": [{"@id": person_id(h)} for h in HOSTS],
+        "location": {"@id": VENUE_ID},
+    }
+
+
+def website_node(lang):
+    return {
+        "@type": "WebSite", "@id": WEBSITE_ID, "url": BASE + "/",
+        "name": "CONCRETE RESORT", "alternateName": "コンクリートリゾート",
+        "inLanguage": ["ja", "en"],
+        "publisher": {"@id": ORG_ID}, "about": {"@id": ORG_ID},
+    }
+
+
+def venue_node(lang):
+    # Coordinates are taken from the Google Maps embed for SHAKE AND BAKE
+    # already used on the site (GOOGLE_MAP_EMBED below).
+    return {
+        "@type": "Place", "@id": VENUE_ID,
+        "name": "SHAKE&BAKE",
+        "alternateName": ["シェイクアンドベイク", "SHAKE AND BAKE", "SHAKE&BAKE 3F"],
+        "sameAs": [VENUE_IG],
+        "address": {"@type": "PostalAddress", "postalCode": "411-0855",
+                    "addressRegion": "静岡県", "addressLocality": "三島市",
+                    "streetAddress": "本町6-6 グリッドビル 3階", "addressCountry": "JP"},
+        "geo": {"@type": "GeoCoordinates", "latitude": 35.1196757, "longitude": 138.9130418},
+        "hasMap": "https://www.google.com/maps/search/?api=1&query=SHAKE+AND+BAKE%2C+Mishima%2C+Shizuoka&query_place_id=ChIJH-Q37UaRGWARyuyiJfFJ42c",
+    }
+
+
+def event_id(e):
+    return f"{BASE}/events/{e['date']}/#event"
+
+
 def event_jsonld(e, lang):
+    """MusicEvent node plus its performer Person nodes (venue/org are in the
+    page graph). Only facts present in events.json are emitted."""
     d = date.fromisoformat(e["date"])
     title = e.get("title", "CONCRETE RESORT")
-    desc_ja = (f"三島・SHAKE&BAKE 3FのDJイベント「{title}」{e['date']} {disp_time(e)}開催。"
-               "ソファでのんびりお酒を飲むイベント。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。")
-    desc_en = (f"{title}: a relaxed DJ event at SHAKE&BAKE 3F, Mishima, on {e['date']} {disp_time(e)}. "
-               "No reservation needed, free entrance, donations welcome, pay-as-you-go drinks.")
-    performers = [{"@type": "Person", "name": g} for g in e.get("guests", [])]
+    names = guests_text(e, lang)
+    note = e.get(f"note_{lang}", "")
+    if lang == "ja":
+        desc = (f"三島・SHAKE&BAKE 3FのDJイベント「{title}」{e['date']} {disp_time(e)}開催。"
+                "ソファでのんびりお酒を飲むイベント。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。")
+        if names:
+            desc += f"出演: {names}。"
+    else:
+        desc = (f"{title}: a relaxed DJ event at SHAKE&BAKE 3F, Mishima, on {e['date']} {disp_time(e)}. "
+                "No reservation needed, free entrance, donations welcome, pay-as-you-go drinks.")
+        if names:
+            desc += f" Lineup: {names}."
+    if note:
+        desc += (" " if lang == "en" else "") + note
     flyer = flyer_for(e)
-    return {
-        "@context": "https://schema.org", "@type": "MusicEvent",
+    url = f"{BASE}{'/en' if lang == 'en' else ''}/events/{e['date']}/"
+    node = {
+        "@type": "MusicEvent", "@id": event_id(e),
         "name": title, "startDate": iso(d, e["start"]), "endDate": iso(d, e["end"]),
         "eventStatus": "https://schema.org/EventScheduled",
         "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-        "description": desc_ja if lang == "ja" else desc_en,
-        "url": f"{BASE}{'/en' if lang=='en' else ''}/events/{e['date']}/",
+        "description": desc, "url": url, "inLanguage": lang,
         **({"image": BASE + flyer} if flyer else {}),
-        "location": {"@type": "Place", "name": VENUE["name"],
-                     "address": {"@type": "PostalAddress", "postalCode": "411-0855",
-                                 "addressRegion": "静岡県", "addressLocality": "三島市",
-                                 "streetAddress": "本町6-6 グリッドビル 3階", "addressCountry": "JP"}},
-        "organizer": {"@type": "Organization", "name": "CONCRETE RESORT", "url": BASE + "/", "sameAs": [IG]},
-        "performer": performers,
-        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY",
-                   "availability": "https://schema.org/InStock", "url": f"{BASE}/events/{e['date']}/"},
+        "location": {"@id": VENUE_ID},
+        "organizer": {"@id": ORG_ID},
+        "offers": {"@type": "Offer", "price": 0, "priceCurrency": "JPY",
+                   "availability": "https://schema.org/InStock", "url": url,
+                   "seller": {"@id": ORG_ID}},
         "isAccessibleForFree": True,
+        **({"sameAs": list(e["instagram"])} if e.get("instagram") else {}),
     }
+    performers = [person_node(g) for g in e.get("guests", [])]
+    if performers:
+        node["performer"] = [{"@id": p["@id"]} for p in performers]
+    return [node] + performers
+
 
 # Flyer artwork is optional per edition: events.json carries the flyer path
 # (assets/flyers/YYYY-MM-DD.svg, taken from that edition's Instagram post).
@@ -157,16 +241,61 @@ def footer(lang):
 </div></footer>"""
 
 
-def page(lang, path, title, desc, body, jsonld=None):
+def breadcrumb_node(lang, path, trail):
+    return {
+        "@type": "BreadcrumbList", "@id": BASE + path + "#breadcrumb",
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": name, "item": BASE + url}
+            for i, (name, url) in enumerate(trail)
+        ],
+    }
+
+
+def default_trail(lang, path):
+    home = ("CONCRETE RESORT", localized(lang, "/"))
+    if path in ("/", "/en/"):
+        return [home]
+    if path.endswith("/about/"):
+        return [home, (translated(lang, "CONCRETE RESORTとは", "About"), path)]
+    if path.endswith("/events/"):
+        return [home, (translated(lang, "開催アーカイブ", "Archive"), path)]
+    return [home]
+
+
+def page(lang, path, title, desc, body, jsonld=None, og_image=None,
+         page_type="WebPage", trail=None):
     alt = path[3:] if lang == "en" else "/en" + path
     lang_switch = localized("en" if lang == "ja" else "ja", "/") if path == "/404.html" else alt
     body = nav(lang, path, lang_switch) + f'<main id="main">{body}</main>' + footer(lang)
     if PREFIX:
         body = body.replace('href="/', f'href="{PREFIX}/').replace('src="/', f'src="{PREFIX}/')
-    ld = ""
+    # Every page carries the same entity graph (WebSite / Organization /
+    # venue Place / host Persons) plus this page's WebPage + BreadcrumbList,
+    # so the brand entity is consistent site-wide.
+    extra = []
     if jsonld:
-        payload = json.dumps(jsonld, ensure_ascii=False).replace("<", r"\u003c")
-        ld = f'<script type="application/ld+json">{payload}</script>'
+        extra = jsonld if isinstance(jsonld, list) else [jsonld]
+    webpage = {
+        "@type": page_type, "@id": BASE + path + "#webpage",
+        "url": BASE + path, "name": title, "description": desc,
+        "inLanguage": lang, "isPartOf": {"@id": WEBSITE_ID},
+        "about": {"@id": ORG_ID},
+        "breadcrumb": {"@id": BASE + path + "#breadcrumb"},
+    }
+    if og_image:
+        webpage["primaryImageOfPage"] = {"@type": "ImageObject", "url": BASE + og_image}
+    graph = [website_node(lang), organization_node(lang), venue_node(lang)]
+    graph += [person_node(h) for h in HOSTS]
+    graph += [webpage, breadcrumb_node(lang, path, trail or default_trail(lang, path))]
+    graph += extra
+    payload = json.dumps({"@context": "https://schema.org", "@graph": graph},
+                         ensure_ascii=False).replace("<", r"\u003c")
+    ld = f'<script type="application/ld+json">{payload}</script>'
+    og_img = ""
+    if og_image:
+        og_img = (f'<meta property="og:image" content="{BASE}{og_image}">\n'
+                  f'<meta name="twitter:card" content="summary_large_image">\n'
+                  f'<meta name="twitter:image" content="{BASE}{og_image}">')
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
 <head>
@@ -177,11 +306,14 @@ def page(lang, path, title, desc, body, jsonld=None):
 <link rel="canonical" href="{BASE}{path}">
 <link rel="alternate" hreflang="ja" href="{BASE}{path if lang == 'ja' else alt}">
 <link rel="alternate" hreflang="en" href="{BASE}{path if lang == 'en' else alt}">
+<link rel="alternate" hreflang="x-default" href="{BASE}{path if lang == 'ja' else alt}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="CONCRETE RESORT">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{BASE}{path}">
 <meta property="og:locale" content="{'ja_JP' if lang == 'ja' else 'en_US'}">
+{og_img}
 <link rel="icon" href="{PREFIX}/assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="{PREFIX}/assets/barlow-condensed-bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{PREFIX}/assets/site.css">
@@ -400,24 +532,12 @@ def home_page(lang):
         "CONCRETE RESORT is a relaxed monthly DJ event at SHAKE&BAKE 3F in Mishima, Shizuoka, held in principle on the third Sunday monthly, 15:00-21:00. No reservation, free entrance, donations welcome, pay-as-you-go drinks.",
     )
     faq = home_faq(lang)
-    organization = {
-        "@type": "Organization", "name": "CONCRETE RESORT", "url": BASE + localized(lang, "/"),
-        "sameAs": [IG], "foundingDate": "2024-11",
-        "description": translated(
-            lang,
-            '静岡県三島市のSHAKE&BAKE 3Fで原則毎月第3日曜日15:00-21:00に開催される、ソファでのんびりお酒を飲むDJイベント。予約不要、エントランスフリー、ドネーション歓迎、キャッシュオン。',
-            'A relaxed monthly DJ event at SHAKE&BAKE 3F in Mishima, Shizuoka, Japan, held in principle on the third Sunday of every month, 15:00-21:00. No reservation needed, free entrance, donations welcome, pay-as-you-go drinks.',
-        ),
-    }
-    if ja:
-        organization["alternateName"] = "コンクリートリゾート"
-    jsonld = {"@context": "https://schema.org", "@graph": [
-        organization,
-        {"@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
-            for q, a in faq
-        ]},
-    ]}
+    jsonld = {"@type": "FAQPage", "@id": BASE + localized(lang, "/") + "#faq",
+              "isPartOf": {"@id": WEBSITE_ID}, "about": {"@id": ORG_ID},
+              "mainEntity": [
+                  {"@type": "Question", "name": q,
+                   "acceptedAnswer": {"@type": "Answer", "text": a}}
+                  for q, a in faq]}
     past = [e for e in events if e["date"] < TODAY.isoformat()]
     upcoming = next((e for e in reversed(events) if e["date"] >= TODAY.isoformat()), None)
     hero = instagram_hero(lang)
@@ -456,7 +576,8 @@ def home_page(lang):
 <section class="shell faq-section">
 {questions}<dl class="faq">{faq_html}</dl>
 </section>"""
-    return page(lang, localized(lang, "/"), title, desc, body, jsonld)
+    return page(lang, localized(lang, "/"), title, desc, body, jsonld,
+                og_image=flyer_for(events[0]) if events else None)
 
 
 def page_intro(title, subtitle, label=""):
@@ -492,7 +613,16 @@ def events_index(lang):
     archive_label = translated(lang, "これまでの記録", "Archive")
     body = page_intro(archive_label, subtitle)
     body += f'<div class="shell archive-index">{group}<p class="note">{regular}</p></div>{gallery}'
-    return page(lang, localized(lang, "/events/"), title, desc, body)
+    item_list = {"@type": "ItemList", "@id": BASE + localized(lang, "/events/") + "#archive",
+                 "name": title, "numberOfItems": len(events),
+                 "itemListElement": [
+                     {"@type": "ListItem", "position": i + 1,
+                      "name": f"{e.get('title', 'CONCRETE RESORT')} {e['date']}",
+                      "url": BASE + issue_path(e, lang), "item": {"@id": event_id(e)}}
+                     for i, e in enumerate(events)]}
+    return page(lang, localized(lang, "/events/"), title, desc, body, item_list,
+                og_image=flyer_for(events[0]) if events else None,
+                page_type="CollectionPage")
 
 
 def about_page(lang):
@@ -534,7 +664,8 @@ def about_page(lang):
 <section id="access" class="split-section">{visit}<div>{venue_map(lang)}{table(visit_rows(lang))}</div></section>
 {drinks_menu(lang)}
 </div>"""
-    return page(lang, localized(lang, "/about/"), title, desc, body)
+    return page(lang, localized(lang, "/about/"), title, desc, body,
+                og_image="/assets/room.webp", page_type="AboutPage")
 
 
 def event_page(e, lang):
@@ -576,7 +707,11 @@ def event_page(e, lang):
 {action(localized(lang, "/events/"), archive_label)}
 </div>"""
     body += f'<div class="shell detail-body{" has-art" if art else ""}">{content}{art}</div>'
-    return page(lang, issue_path(e, lang), f"{title} {day} | CONCRETE RESORT", desc, body, event_jsonld(e, lang))
+    trail = [("CONCRETE RESORT", localized(lang, "/")),
+             (translated(lang, "開催アーカイブ", "Archive"), localized(lang, "/events/")),
+             (f"{title} {day}", issue_path(e, lang))]
+    return page(lang, issue_path(e, lang), f"{title} {day} | CONCRETE RESORT", desc, body,
+                event_jsonld(e, lang), og_image=flyer_for(e), trail=trail)
 
 
 def home_faq(lang):
@@ -621,15 +756,34 @@ def main():
         + '<div class="shell detail-body"><div><p>エントランスフリー／ドネーション歓迎</p>'
         '<a class="action" href="/">トップへ戻る</a></div></div>',
     ))
-    sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+               'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n')
     for u in urls:
-        sitemap += f"<url><loc>{BASE}{u}</loc></url>\n"
+        ja_url = u[3:] if u.startswith("/en/") else u
+        en_url = u if u.startswith("/en/") else "/en" + u
+        sitemap += (f"<url><loc>{BASE}{u}</loc>"
+                    f'<xhtml:link rel="alternate" hreflang="ja" href="{BASE}{ja_url}"/>'
+                    f'<xhtml:link rel="alternate" hreflang="en" href="{BASE}{en_url}"/>'
+                    f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE}{ja_url}"/>'
+                    "</url>\n")
     sitemap += "</urlset>\n"
     write("sitemap.xml", sitemap)
-    write("robots.txt", f"""User-agent: *
+    # Search / answer-engine crawlers and AI training crawlers are listed
+    # separately. All are allowed: discoverability is the site's purpose.
+    # (Google-Extended is a training-use opt-out token, not a crawler.)
+    write("robots.txt", f"""# CONCRETE RESORT - all crawlers welcome.
+# Search and answer-engine crawlers
+User-agent: Googlebot
 Allow: /
 
-User-agent: GPTBot
+User-agent: Bingbot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: DuckDuckBot
 Allow: /
 
 User-agent: OAI-SearchBot
@@ -638,16 +792,29 @@ Allow: /
 User-agent: ChatGPT-User
 Allow: /
 
-User-agent: ClaudeBot
+User-agent: Claude-SearchBot
 Allow: /
 
-User-agent: Claude-SearchBot
+User-agent: Claude-User
 Allow: /
 
 User-agent: PerplexityBot
 Allow: /
 
+User-agent: Perplexity-User
+Allow: /
+
+# AI training crawlers (allowed; block here if that policy ever changes)
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
 User-agent: Google-Extended
+Allow: /
+
+User-agent: *
 Allow: /
 
 Sitemap: {BASE}/sitemap.xml
@@ -660,7 +827,9 @@ Sitemap: {BASE}/sitemap.xml
              "- アクセス: 伊豆箱根鉄道駿豆線・三島広小路駅から徒歩約4分",
              "- 料金: エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）、キャッシュオン",
              "- 予約: 不要", "- ホスト: Nakkason、Noby", "- 開始: 2024年11月",
-             f"- Instagram: {IG}", f"- Home: {BASE}/", f"- 開催アーカイブ: {BASE}/events/",
+             f"- Instagram: {IG}", f"- 会場Instagram: {VENUE_IG}",
+             f"- Home: {BASE}/", f"- 開催アーカイブ: {BASE}/events/",
+             f"- CONCRETE RESORTとは: {BASE}/about/", f"- English: {BASE}/en/",
              "", "## 開催履歴", ""]
     for e in events:
         lines.append(f"- {e['date']} {disp_time(e)} {e.get('title','CONCRETE RESORT')} — {guests_text(e,'ja')} ({BASE}/events/{e['date']}/)")

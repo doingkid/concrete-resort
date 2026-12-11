@@ -9,7 +9,7 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 - `site.config.json` — ベースURL設定。実URL `https://concrete-resort.pages.dev`（canonical / sitemap / OGP / JSON-LD / 内部リンクはすべてここから生成）
 - `scripts/generate.py` — 静的HTML生成（トップ / about / events一覧 / 各回 / 英語版ミラー / sitemap.xml / robots.txt / llms.txt）
 - `scripts/update_from_instagram.py` — 新規投稿の取り込み補助（確度判定・重複統合・pending振り分け）
-- `scripts/validate.py` — リンク切れ・JSON-LD・必須表記の検証
+- `scripts/validate.py` — リンク切れ・JSON-LDエンティティ整合（@id参照切れ・必須項目）・canonical/sitemap/robots・必須表記の検証
 - `scripts/webp_to_svg.py` — WebPをbase64埋め込みSVG（テキスト）に変換。GitHub connectorのsnapshot-pushがUTF-8テキスト専用でバイナリをpushできないため、フライヤー等の画像はこの形式で持つ
 - `assets/` — 共通CSS、ローカルフォント、フライヤー。生成時に `docs/assets/` へコピー
 - `docs/` — 生成物（Cloudflare Pagesのbuild出力ディレクトリ）
@@ -20,9 +20,20 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 - `/` トップ（次回開催＝未来回があればそれ、なければ基本ルール表示／概要／基本情報／直近アーカイブ／FAQ）
 - `/about/` CONCRETE RESORTとは（沿革2024年11月開始／ホスト／会場アクセス／楽しみ方）
 - `/events/` 全開催回アーカイブ（新しい順）
-- `/events/YYYY-MM-DD/` 各回（Event構造化データ、offers price 0、location、organizer）
+- `/events/YYYY-MM-DD/` 各回（MusicEvent構造化データ、offers price 0、location、organizer、performer）
 - 英語版は `/en/` 配下にミラーし hreflang で相互リンク
-- `/sitemap.xml` `/robots.txt`（AIクローラー許可）`/llms.txt`
+- `/sitemap.xml`（hreflang付き）`/robots.txt`（検索・回答エンジン系とAI学習系クローラーを区別して全許可）`/llms.txt`
+
+## 構造化データ（エンティティ）
+
+全ページにSchema.org JSON-LDのエンティティグラフを生成します。永続@idで相互参照し、サイト全体で一貫させます。
+
+- Organization `/#organization` — イベントブランド（常設店舗ではないためBarOrPub・営業時間は付けない）。alternateName「コンクリートリゾート」、sameAs公式Instagram、memberはホスト2名
+- WebSite `/#website` / Place `/#venue-shake-and-bake`（会場SHAKE&BAKE、住所・座標・会場Instagram）/ Person `/#person-<slug>`（ホスト・各回ゲスト）
+- 各回MusicEvent `/events/YYYY-MM-DD/#event`（日時+09:00、会場・主催者・出演者は@id参照、料金0円、フライヤー画像、公式告知InstagramをsameAs）
+- WebPage/AboutPage/CollectionPage、BreadcrumbList、アーカイブのItemList、トップのFAQPage
+
+新規開催回・出演者は `data/events.json` に追加するだけで、HTML・構造化データ・sitemap・llms.txtが生成時に自動で整合します。JSON-LDを手編集しないこと。音楽ジャンルは公式情報に明記がないため構造化データに入れていません（明記されたら追加を検討）。
 
 料金表記は全ページ共通で「エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）」、予約不要、キャッシュオン。
 

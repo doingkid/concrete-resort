@@ -63,6 +63,81 @@ def guests_text(e, lang):
         parts.append("Open Decks（飛び込みDJ歓迎）" if lang == "ja" else "Open Decks (anyone can play)")
     return " / ".join(parts)
 
+
+# Admission is per edition: events.json may carry price (yen; 0 = free),
+# donation (bool) and price_note_ja/en. No price field means the admission
+# for that edition is unknown and must not be stated as free. The basic
+# rule is entrance free / donation welcome, but some editions are paid
+# (stated on the flyer/caption), so brand-level copy says so.
+def admission_sentence(e, lang, past=False):
+    """One-sentence admission statement for an edition (meta/JSON-LD)."""
+    price = e.get("price")
+    note = e.get(f"price_note_{lang}", "")
+    if lang == "ja":
+        if price is None:
+            text = "料金はInstagramでお知らせします。"
+        elif price == 0:
+            text = "エントランスフリー"
+            if e.get("donation"):
+                text += "、ドネーション歓迎"
+            text += f"{'でした' if past else 'です'}。"
+        else:
+            text = f"入場料は¥{price:,}{'でした' if past else 'です'}。"
+            if e.get("donation"):
+                text += "ドネーション歓迎です。"
+        if note:
+            text += f"（{note}）"
+        return text
+    if price is None:
+        text = "Admission is announced on Instagram."
+    elif price == 0:
+        text = "Free entry"
+        if e.get("donation"):
+            text += ", donations welcome"
+        text += "."
+    else:
+        text = f"Entrance ¥{price:,}."
+        if e.get("donation"):
+            text += " Donations welcome."
+    if note:
+        text += f" ({note})"
+    return text
+
+
+def admission_label(e):
+    """Short English admission label for the home hero (next edition)."""
+    price = e.get("price")
+    if price is None:
+        return "Admission: check Instagram"
+    if price == 0:
+        return "Entrance Free / Donation Welcome" if e.get("donation") else "Entrance Free"
+    label = f"Entrance ¥{price:,}"
+    if e.get("price_note_en"):
+        label += f" · {e['price_note_en']}"
+    return label
+
+
+def admission_row(e, lang):
+    """Admission cell of the basic-info table for one edition (HTML)."""
+    price = e.get("price")
+    note = e.get(f"price_note_{lang}", "")
+    drinks = translated(lang, "ドリンクはその都度払い（キャッシュオン）",
+                        "Pay-as-you-go drinks (cash-on)")
+    if price is None:
+        main = translated(lang, "料金はInstagramでお知らせします",
+                          "Admission announced on Instagram")
+    elif price == 0:
+        main = translated(lang, "エントランスフリー", "Entrance Free")
+        if e.get("donation"):
+            main += translated(lang, "／ドネーション歓迎", " / Donation Welcome")
+    else:
+        main = translated(lang, f"入場料 ¥{price:,}", f"Entrance ¥{price:,}")
+        if e.get("donation"):
+            main += translated(lang, "／ドネーション歓迎", " / Donation Welcome")
+    if note:
+        main += f"（{esc(note)}）" if lang == "ja" else f" ({esc(note)})"
+    return f"{main}<br>{drinks}"
+
 # --- Entity graph (Schema.org JSON-LD) -------------------------------------
 # Persistent @ids so search engines / AI can treat CONCRETE RESORT as one
 # brand entity across every page. The Organization is an event brand, not a
@@ -92,8 +167,8 @@ def organization_node(lang):
         "logo": BASE + "/assets/favicon.svg",
         "description": translated(
             lang,
-            "静岡県三島市、SHAKE&BAKEの3階で月1回やっているDJイベントです。第3日曜日の昼下がり（15:00-21:00）、ソファに座ってゆっくり音楽とお酒を楽しむ時間です。かかる曲はその日のセレクター次第で、" + BRAND["music_examples_ja"] + "。2024年11月開始。予約不要、エントランスフリー、ドネーション歓迎、ドリンクはその都度払いです。",
-            "A monthly DJ event on the third floor of SHAKE&BAKE in Mishima, Shizuoka, Japan. Third Sunday afternoons, 15:00-21:00, since November 2024 — music, drinks, and a sofa to sink into. What plays depends on who's selecting: " + BRAND["music_examples_en"] + ". No reservation needed, free entrance, donations welcome, pay-as-you-go drinks.",
+            "静岡県三島市、SHAKE&BAKEの3階で月1回やっているDJイベントです。第3日曜日の昼下がり（15:00-21:00）、ソファに座ってゆっくり音楽とお酒を楽しむ時間です。かかる曲はその日のセレクター次第で、" + BRAND["music_examples_ja"] + "。2024年11月開始。予約不要、基本はエントランスフリー、ドネーション歓迎（回によって有料の場合あり）、ドリンクはその都度払いです。",
+            "A monthly DJ event on the third floor of SHAKE&BAKE in Mishima, Shizuoka, Japan. Third Sunday afternoons, 15:00-21:00, since November 2024 — music, drinks, and a sofa to sink into. What plays depends on who's selecting: " + BRAND["music_examples_en"] + ". No reservation needed; usually free entrance with donations welcome (some editions are paid), pay-as-you-go drinks.",
         ),
         "areaServed": {"@type": "City", "name": "三島市",
                        "containedInPlace": {"@type": "AdministrativeArea", "name": "静岡県"}},
@@ -153,12 +228,12 @@ def event_jsonld(e, lang):
                 f"開催{'した' if past else 'する'}「{title}」{'の記録です' if past else 'です'}。")
         if names:
             desc += f"出演は{names}。"
-        desc += f"エントランスフリー、ドネーション歓迎{'でした' if past else 'です'}。"
+        desc += admission_sentence(e, lang, past)
     else:
         desc = f"{title} at SHAKE&BAKE 3F, Mishima — {e['date']}, {disp_time(e)}."
         if names:
             desc += f" With {names}."
-        desc += " Free entry, donations welcome."
+        desc += " " + admission_sentence(e, lang, past)
     if note:
         desc += (" " if lang == "en" else "") + note
     flyer = flyer_for(e)
@@ -172,10 +247,12 @@ def event_jsonld(e, lang):
         **({"image": BASE + flyer} if flyer else {}),
         "location": {"@id": VENUE_ID},
         "organizer": {"@id": ORG_ID},
-        "offers": {"@type": "Offer", "price": 0, "priceCurrency": "JPY",
-                   "availability": "https://schema.org/InStock", "url": url,
-                   "seller": {"@id": ORG_ID}},
-        "isAccessibleForFree": True,
+        # offers only when the edition's price is known; unknown admission
+        # must not be published as 0 yen.
+        **({"offers": {"@type": "Offer", "price": e["price"], "priceCurrency": "JPY",
+                       "availability": "https://schema.org/InStock", "url": url,
+                       "seller": {"@id": ORG_ID}},
+            "isAccessibleForFree": e["price"] == 0} if e.get("price") is not None else {}),
         **({"sameAs": list(e["instagram"])} if e.get("instagram") else {}),
     }
     performers = [person_node(g) for g in e.get("guests", [])]
@@ -447,10 +524,12 @@ def visit_rows(lang, event=None):
     place = "SHAKE&amp;BAKE 3F<br>" + VENUE["address" if ja else "address_en"]
     walk = translated(lang, "三島広小路駅から徒歩約4分（伊豆箱根鉄道駿豆線）", "About 4 minutes on foot from Mishima-Hirokoji Station (Izuhakone Railway Sunzu Line)")
     regular = translated(lang, "原則 毎月第3日曜日 15:00–21:00", "Usually on the third Sunday of every month, 15:00–21:00")
-    price = translated(
+    # Event pages show that edition's admission; brand-level tables
+    # (home/about) state the basic rule with the paid-edition exception.
+    price = admission_row(event, lang) if event else translated(
         lang,
-        "エントランスフリー／ドネーション歓迎<br>ドリンクはその都度払い（キャッシュオン）",
-        "Entrance Free / Donation Welcome<br>Pay-as-you-go drinks (cash-on)",
+        "基本はエントランスフリー／ドネーション歓迎。回によって有料のときがあります<br>ドリンクはその都度払い（キャッシュオン）",
+        "Usually entrance free / donation welcome; some editions are paid<br>Pay-as-you-go drinks (cash-on)",
     )
     return [
         (translated(lang, "開催", "When"), f'{date_label(event, lang)} · {disp_time(event)}' if event else regular),
@@ -573,8 +652,8 @@ def home_page(lang):
                        "CONCRETE RESORT | DJ event at SHAKE&BAKE 3F, Mishima")
     desc = translated(
         lang,
-        "三島・SHAKE&BAKE 3階で月1回開いているDJイベント「CONCRETE RESORT（コンクリートリゾート）」。第3日曜日の昼下がり、ソファに座ってゆっくり音楽とお酒を楽しむ時間です。和モノ、ソウル、レゲエなど、かかる曲はその日のセレクター次第。予約不要、エントランスフリー、ドネーション歓迎。",
-        "CONCRETE RESORT is a monthly DJ event on the third floor of SHAKE&BAKE in Mishima, Shizuoka. Third Sunday afternoons, 15:00–21:00 — music, drinks, and a sofa to sink into. No reservation, free entry, donations welcome.",
+        "三島・SHAKE&BAKE 3階で月1回開いているDJイベント「CONCRETE RESORT（コンクリートリゾート）」。第3日曜日の昼下がり、ソファに座ってゆっくり音楽とお酒を楽しむ時間です。和モノ、ソウル、レゲエなど、かかる曲はその日のセレクター次第。予約不要、基本はエントランスフリー、ドネーション歓迎（回によって有料の場合あり）。",
+        "CONCRETE RESORT is a monthly DJ event on the third floor of SHAKE&BAKE in Mishima, Shizuoka. Third Sunday afternoons, 15:00–21:00 — music, drinks, and a sofa to sink into. No reservation; usually free entry, donations welcome (some editions are paid).",
     )
     faq = home_faq(lang)
     jsonld = {"@type": "FAQPage", "@id": BASE + localized(lang, "/") + "#faq",
@@ -608,7 +687,7 @@ def home_page(lang):
 <p class="label hero-place">Mishima, Shizuoka · SHAKE&amp;BAKE 3F</p>
 <h1 class="wordmark" lang="en">CONCRETE <span>RESORT</span></h1>
 <p class="tagline">{tagline}</p>
-<p class="admission" lang="en">Entrance Free / Donation Welcome</p>
+<p class="admission" lang="en">{esc(admission_label(upcoming)) if upcoming else "Entrance Free / Donation Welcome"}</p>
 </div>
 {next_section(lang, upcoming)}
 {hero}
@@ -637,8 +716,8 @@ def page_intro(title, subtitle, label=""):
 
 def events_index(lang):
     title = translated(lang, "開催アーカイブ | CONCRETE RESORT", "Archive | CONCRETE RESORT")
-    desc = translated(lang, "CONCRETE RESORTのこれまでの開催記録です。三島・SHAKE&BAKE 3階で月1回、第3日曜日の昼下がりにやっています。エントランスフリー、ドネーション歓迎。",
-                      "Past editions of CONCRETE RESORT at SHAKE&BAKE 3F, Mishima. Once a month on third Sunday afternoons, 15:00-21:00. Free entry, donations welcome.")
+    desc = translated(lang, "CONCRETE RESORTのこれまでの開催記録です。三島・SHAKE&BAKE 3階で月1回、第3日曜日の昼下がりにやっています。基本はエントランスフリー、ドネーション歓迎（回によって有料の場合あり）。",
+                      "Past editions of CONCRETE RESORT at SHAKE&BAKE 3F, Mishima. Once a month on third Sunday afternoons, 15:00-21:00. Usually free entry, donations welcome (some editions are paid).")
     past = [e for e in events if e["date"] < TODAY.isoformat()]
     upcoming = [e for e in events if e["date"] >= TODAY.isoformat()]
     illustrated = [e for e in past if flyer_for(e)]
@@ -657,7 +736,8 @@ def events_index(lang):
             + "</div></div></section>"
         )
     subtitle = translated(lang, "深夜にはじまり、日曜の午後へ。2024年11月からの開催記録。", "From late nights to Sunday afternoons. The archive begins in November 2024.")
-    regular = translated(lang, "エントランスフリー／ドネーション歓迎", "Entrance Free / Donation Welcome")
+    regular = translated(lang, "基本はエントランスフリー／ドネーション歓迎。回によって有料のときがあります",
+                         "Usually entrance free / donation welcome; some editions are paid")
     archive_label = translated(lang, "これまでの記録", "Archive")
     body = page_intro(archive_label, subtitle)
     body += f'<div class="shell archive-index">{group}<p class="note">{regular}</p></div>{gallery}'
@@ -678,8 +758,8 @@ def about_page(lang):
                        "About | CONCRETE RESORT, Mishima")
     desc = translated(
         lang,
-        "CONCRETE RESORT（コンクリートリゾート）について。2024年11月から、三島・SHAKE&BAKE 3階で月1回やっているDJイベントです。第3日曜日の昼下がり、ホストはNakkasonとNoby。エントランスフリー、ドネーション歓迎。",
-        "About CONCRETE RESORT — a monthly DJ event on the third floor of SHAKE&BAKE in Mishima since November 2024. Third Sunday afternoons, hosted by Nakkason and Noby. Free entry, donations welcome.",
+        "CONCRETE RESORT（コンクリートリゾート）について。2024年11月から、三島・SHAKE&BAKE 3階で月1回やっているDJイベントです。第3日曜日の昼下がり、ホストはNakkasonとNoby。基本はエントランスフリー、ドネーション歓迎（回によって有料の場合あり）。",
+        "About CONCRETE RESORT — a monthly DJ event on the third floor of SHAKE&BAKE in Mishima since November 2024. Third Sunday afternoons, hosted by Nakkason and Noby. Usually free entry, donations welcome (some editions are paid).",
     )
     lead = translated(lang, "選曲を聴きながら、お酒やコーヒーを。", "A place to sit, listen and have a drink.")
     intro = translated(
@@ -755,10 +835,10 @@ def event_page(e, lang):
         lang,
         f"{day} {disp_time(e)}、三島・シェイクアンドベイク3階で開催{'した' if past else 'する'}「{title}」{'の記録です' if past else 'です'}。"
         + (f"出演は{names}。" if names else "")
-        + f"エントランスフリー、ドネーション歓迎{'でした' if past else 'です'}。",
+        + admission_sentence(e, lang, past),
         f"{title} at SHAKE&BAKE 3F, Mishima — {day}, {disp_time(e)}."
         + (f" With {names}." if names else "")
-        + " Free entry, donations welcome.",
+        + " " + admission_sentence(e, lang, past),
     )
     body = page_intro(esc(title), subtitle)
     details = visit_rows(lang, e)
@@ -798,14 +878,14 @@ def home_faq(lang):
     if lang == "ja":
         return [
             ("CONCRETE RESORTはいつ開催されますか？", "いつもは第3日曜日の15:00–21:00です。特別回や変更があるときはInstagram（@concrete_resort）でお知らせします。"),
-            ("予約は必要ですか？料金はいくらですか？", "予約はいりません。入場は無料で、ドネーション歓迎。ドリンクはその都度払いです。"),
+            ("予約は必要ですか？料金はいくらですか？", "予約はいりません。基本は入場無料で、ドネーション歓迎。回によって有料のときは、Instagramでお知らせします。ドリンクはその都度払いです。"),
             ("会場はどこですか？", "シェイクアンドベイク（SHAKE&BAKE）の3階です。静岡県三島市本町6-6、グリッドビル3階。三島広小路駅から歩いて4分くらいです。"),
             ("一人でも行けますか？", "もちろん。ソファに座って一杯、くらいの感じなので、一人でふらっと寄ってもらえたら嬉しいです。"),
             ("DJとして参加できますか？", "オープンデッキの回は、場の雰囲気に合いそうなら、来た人がその場でDJできます。レコードでもPCでも持ち込んで、何かかけてください。"),
         ]
     return [
         ("When is CONCRETE RESORT held?", "Usually the third Sunday of the month, 15:00–21:00. Special editions and changes are announced on Instagram (@concrete_resort)."),
-        ("Do I need a reservation? How much does it cost?", "No reservation needed. Entry is free, donations welcome, and drinks are pay-as-you-go."),
+        ("Do I need a reservation? How much does it cost?", "No reservation needed. Entry is usually free, donations welcome; when an edition is paid, we announce it on Instagram. Drinks are pay-as-you-go."),
         ("Where is the venue?", "SHAKE&BAKE, on the 3rd floor of the Grid Building, 6-6 Honcho, Mishima, Shizuoka. About a 4-minute walk from Mishima-Hirokoji Station (Izuhakone Railway Sunzu Line)."),
         ("Can I come alone?", "Of course. Grab a seat on the sofa and a drink — plenty of people come on their own."),
         ("Can I DJ?", "On open-decks dates, anyone who shows up can play, as long as it fits the mood of the room — just bring records or a laptop."),
@@ -835,7 +915,7 @@ def main():
     write("404.html", page(
         "ja", "/404.html", "404 | CONCRETE RESORT", "ページが見つかりません。",
         page_intro("404", "ページが見つかりません。")
-        + '<div class="shell detail-body"><div><p>エントランスフリー／ドネーション歓迎</p>'
+        + '<div class="shell detail-body"><div><p>基本はエントランスフリー／ドネーション歓迎。回によって有料のときがあります</p>'
         '<a class="action" href="/">トップへ戻る</a></div></div>',
     ))
     sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -911,16 +991,17 @@ Sitemap: {BASE}/sitemap.xml
              "- 開催: 原則毎月第3日曜日 15:00–21:00（特別回・変更はInstagramで告知）",
              "- 会場: SHAKE&BAKE（シェイクアンドベイク）、グリッドビルの3階、〒411-0855 静岡県三島市本町6-6 グリッドビル 3階",
              "- アクセス: 伊豆箱根鉄道駿豆線・三島広小路駅から徒歩約4分",
-             "- 料金: エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）、キャッシュオン",
+             "- 料金: 基本はエントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）。回によって有料のときがあり、その場合はフライヤー・Instagramで告知。キャッシュオン",
              "- 予約: 不要", "- ホスト: Nakkason、Noby", "- 開始: 2024年11月",
              f"- Instagram: {IG}", f"- 会場Instagram: {VENUE_IG}",
              f"- Home: {BASE}/", f"- 開催アーカイブ: {BASE}/events/",
              f"- CONCRETE RESORTとは: {BASE}/about/", f"- English: {BASE}/en/",
              "", "## 開催履歴", ""]
     for e in events:
-        lines.append(f"- {e['date']} {disp_time(e)} {e.get('title','CONCRETE RESORT')} — {guests_text(e,'ja')} ({BASE}/events/{e['date']}/)")
+        admission = f" 入場料¥{e['price']:,}" if e.get("price") else ""
+        lines.append(f"- {e['date']} {disp_time(e)} {e.get('title','CONCRETE RESORT')} — {guests_text(e,'ja')}{admission} ({BASE}/events/{e['date']}/)")
     lines += ["", "## English", "",
-              "CONCRETE RESORT is a monthly DJ event in Mishima, Shizuoka, Japan, on the third floor of SHAKE&BAKE (Grid Building, 6-6 Honcho, Mishima). Usually the third Sunday of the month, 15:00–21:00. Sunday afternoon, music and drinks on the sofa. No reservation needed, free entry, donations welcome, pay-as-you-go drinks. Hosted by Nakkason and Noby since November 2024.",
+              "CONCRETE RESORT is a monthly DJ event in Mishima, Shizuoka, Japan, on the third floor of SHAKE&BAKE (Grid Building, 6-6 Honcho, Mishima). Usually the third Sunday of the month, 15:00–21:00. Sunday afternoon, music and drinks on the sofa. No reservation needed; entry is usually free with donations welcome, though some editions are paid (announced on the flyer/Instagram). Pay-as-you-go drinks. Hosted by Nakkason and Noby since November 2024.",
               "Style: " + ", ".join(BRAND["style_keywords"]) + ". Representative sounds: " + ", ".join(BRAND["music_keywords"]) + ". These describe the brand overall — not every genre plays at every edition; it depends on who's selecting that day.",
               f"Archive: {BASE}/en/events/", ""]
     write("llms.txt", "\n".join(lines))

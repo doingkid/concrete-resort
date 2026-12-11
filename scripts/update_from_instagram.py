@@ -15,6 +15,12 @@
   update_from_instagram.py add --date 2027-01-17 --start 15:00 --end 21:00 \
       --guests "A,B" --instagram https://www.instagram.com/p/XXXX/ --confidence caption+flyer
   update_from_instagram.py pending --instagram URL --reason "日付が読み取れない"
+
+料金: 基本はエントランスフリー／ドネーション歓迎だが、有料回があり得る
+（有料の場合はフライヤーやキャプションに書かれる）。add の --price（円、
+無料=0）/ --donation / --price-note-ja / --price-note-en で登録する。
+--price を省略した回は料金不明として扱い、無料とは断定しない。有料と
+読み取れた回は自動公開せず pending でユーザー確認に回すこと（cron手順参照）。
 """
 import argparse, json, re, subprocess, sys
 from datetime import date
@@ -62,6 +68,24 @@ def register_flyer(ev, a):
     ev["flyer_height"] = a.flyer_height
 
 
+def apply_price(ev, a):
+    """料金フィールドを登録する。未指定（None/空）は既存値を変えない。
+    price未登録の回は料金不明として生成側で扱われ、無料と断定されない。"""
+    if a.price is not None:
+        if a.price < 0:
+            sys.exit("--price は0以上の円で指定すること（無料=0）。")
+        ev["price"] = a.price
+    if a.donation is not None:
+        if a.donation:
+            ev["donation"] = True
+        else:
+            ev.pop("donation", None)
+    if a.price_note_ja:
+        ev["price_note_ja"] = a.price_note_ja
+    if a.price_note_en:
+        ev["price_note_en"] = a.price_note_en
+
+
 def cmd_add(a):
     if a.confidence not in ("caption+flyer", "caption", "flyer"):
         sys.exit("confidence が不正。確度が低い場合は pending に回すこと。")
@@ -72,6 +96,7 @@ def cmd_add(a):
             if e["date"] == a.date:
                 if a.instagram not in e["instagram"]:
                     e["instagram"].append(a.instagram)
+                apply_price(e, a)
                 register_flyer(e, a)
         print(f"{a.date}: 既存回にInstagram URLを追記")
     else:
@@ -82,6 +107,7 @@ def cmd_add(a):
             ev["open_decks"] = True
         if a.title:
             ev["title"] = a.title
+        apply_price(ev, a)
         register_flyer(ev, a)
         data["events"].append(ev)
         data["events"].sort(key=lambda e: e["date"])
@@ -140,6 +166,12 @@ if __name__ == "__main__":
     p.add_argument("--end", required=True); p.add_argument("--guests", default="")
     p.add_argument("--instagram", required=True); p.add_argument("--confidence", required=True)
     p.add_argument("--open-decks", action="store_true"); p.add_argument("--title", default="")
+    p.add_argument("--price", type=int, default=None,
+                   help="入場料（円）。無料=0。省略時は料金不明として扱い無料と断定しない")
+    p.add_argument("--donation", action=argparse.BooleanOptionalAction, default=None,
+                   help="ドネーション歓迎の明記がある場合 --donation、ない場合 --no-donation")
+    p.add_argument("--price-note-ja", default="", help="料金補足（例: 1ドリンク付き）")
+    p.add_argument("--price-note-en", default="", help="Price note (e.g. Includes one drink)")
     p.add_argument("--flyer-image", type=Path, default=None,
                    help="フライヤー画像（幅800px WebP）。SVG化して assets/flyers/ に保存")
     p.add_argument("--flyer-width", type=int, default=800)

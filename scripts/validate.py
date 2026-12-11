@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """生成物の検証: 内部リンク切れ、JSON-LDの妥当性とエンティティ整合、
-canonical/sitemap/robots、必須ファイル、ドネーション表記。"""
+canonical/sitemap/robots、必須ファイル、料金表記の整合（回ごとのpriceと
+offersの一致、基本ルールの有料例外注記）。"""
 import json, re, sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -67,8 +68,6 @@ for h in htmls:
         graphs.append(data)
         collect(data, rel)
     page_graphs[rel] = graphs
-    if "donation welcome" not in text.lower() and "ドネーション歓迎" not in text:
-        errors.append(f"donation wording missing in {rel}")
     if "doingkid.github.io" in text:
         errors.append(f"old GitHub Pages URL remains in {rel}")
 
@@ -97,13 +96,34 @@ for e in events:
             continue
         m = music[0]
         for field in ["@id", "name", "startDate", "endDate", "eventStatus",
-                      "location", "organizer", "offers", "description", "url"]:
+                      "location", "organizer", "description", "url"]:
             if field not in m:
                 errors.append(f"MusicEvent.{field} missing in {rel}")
         if not str(m.get("startDate", "")).endswith("+09:00"):
             errors.append(f"MusicEvent.startDate lacks +09:00 in {rel}")
-        if m.get("offers", {}).get("price") != 0:
-            errors.append(f"MusicEvent offer price is not 0 in {rel}")
+        # Admission consistency: offers must match events.json price.
+        # Unknown price (no field) must not publish offers / free claims;
+        # paid editions must not claim free entry or require donation wording.
+        price = e.get("price")
+        desc = m.get("description", "")
+        if price is None:
+            if "offers" in m or "isAccessibleForFree" in m:
+                errors.append(f"MusicEvent offers present despite unknown price in {rel}")
+            if "エントランスフリー" in desc or "Free entry" in desc:
+                errors.append(f"MusicEvent claims free entry despite unknown price in {rel}")
+        else:
+            if m.get("offers", {}).get("price") != price:
+                errors.append(f"MusicEvent offer price != events.json price ({price}) in {rel}")
+            if m.get("isAccessibleForFree") is not (price == 0):
+                errors.append(f"MusicEvent isAccessibleForFree mismatch in {rel}")
+            if price > 0:
+                if f"¥{price:,}" not in desc:
+                    errors.append(f"MusicEvent description lacks paid amount in {rel}")
+                if "エントランスフリー" in desc or "Free entry" in desc:
+                    errors.append(f"MusicEvent claims free entry for paid edition in {rel}")
+            if price == 0 and e.get("donation"):
+                if "ドネーション歓迎" not in desc and "donations welcome" not in desc.lower():
+                    errors.append(f"donation wording missing for donation edition in {rel}")
         if e.get("guests") and not m.get("performer"):
             errors.append(f"MusicEvent performer missing in {rel}")
         if e.get("flyer") and "image" not in m:
@@ -130,6 +150,17 @@ llms = (OUT / "llms.txt").read_text(encoding="utf-8") if (OUT / "llms.txt").exis
 for kw in brand["music_keywords"] + brand["style_keywords"]:
     if kw not in llms:
         errors.append(f"llms.txt missing brand keyword {kw}")
+# Brand-level admission copy must keep the paid-edition exception
+# (basic rule is free/donation, but some editions are paid).
+for rel, needle in [("index.html", "回によって有料"), ("en/index.html", "some editions are paid"),
+                    ("about/index.html", "回によって有料"), ("en/about/index.html", "some editions are paid"),
+                    ("events/index.html", "回によって有料"), ("en/events/index.html", "some editions are paid"),
+                    ("404.html", "回によって有料")]:
+    text = (OUT / rel).read_text(encoding="utf-8") if (OUT / rel).exists() else ""
+    if needle not in text:
+        errors.append(f"paid-edition exception wording missing in {rel}")
+if "回によって有料" not in llms or "some editions are paid" not in llms:
+    errors.append("paid-edition exception wording missing in llms.txt")
 for rel in ["about/index.html", "en/about/index.html"]:
     text = (OUT / rel).read_text(encoding="utf-8") if (OUT / rel).exists() else ""
     para = brand["music_paragraph_ja" if rel == "about/index.html" else "music_paragraph_en"]

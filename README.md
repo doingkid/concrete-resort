@@ -5,7 +5,7 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 
 ## 構成
 
-- `data/events.json` — 開催回データ（日付・時間・ゲスト・Instagram URL・抽出確度）。未確定回は `unconfirmed` に分離し公開しない
+- `data/events.json` — 開催回データ（日付・時間・ゲスト・Instagram URL・抽出確度・料金）。料金は任意フィールド `price`（円、無料=0）/ `donation`（ドネーション歓迎の明記）/ `price_note_ja`・`price_note_en`（補足）で持つ。`price` が無い回は料金不明として扱い、無料と断定しない。未確定回は `unconfirmed` に分離し公開しない
 - `data/brand.json` — ブランドの音楽性・イベントスタイルの一元管理（代表キーワード・日英説明文）。生成時にAbout/トップ本文・メタ・JSON-LD・llms.txtへ反映。音楽性はブランド全体の傾向で、各開催回で全ジャンルがプレイされる意味ではない
 - `site.config.json` — ベースURL設定。実URL `https://concrete-resort.pages.dev`（canonical / sitemap / OGP / JSON-LD / 内部リンクはすべてここから生成）
 - `scripts/generate.py` — 静的HTML生成（トップ / about / events一覧 / 各回 / 英語版ミラー / sitemap.xml / robots.txt / llms.txt）
@@ -22,7 +22,7 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 - `/` トップ（次回開催＝未来回があればそれ、なければ基本ルール表示／概要・基本情報／直近アーカイブ／FAQ。ヘッダーナビはHome・About・Archive・FAQ（トップ内アンカー））
 - `/about/` CONCRETE RESORTとは（沿革2024年11月開始／ホスト／会場アクセス／楽しみ方）
 - `/events/` 全開催回アーカイブ（新しい順）
-- `/events/YYYY-MM-DD/` 各回（MusicEvent構造化データ、offers price 0、location、organizer、performer。末尾に前の回／次の回・アーカイブへのリンク。パンくずは画面表示とBreadcrumbListで一致）
+- `/events/YYYY-MM-DD/` 各回（MusicEvent構造化データ、offersはその回の `price` を反映し料金不明の回では省略、location、organizer、performer。末尾に前の回／次の回・アーカイブへのリンク。パンくずは画面表示とBreadcrumbListで一致）
 - 英語版は `/en/` 配下にミラーし hreflang で相互リンク
 - `/sitemap.xml`（hreflang付き）`/robots.txt`（検索・回答エンジン系とAI学習系クローラーを区別して全許可）`/llms.txt`
 
@@ -32,12 +32,12 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 
 - Organization `/#organization` — イベントブランド（常設店舗ではないためBarOrPub・営業時間は付けない）。alternateName「コンクリートリゾート」、sameAs公式Instagram、memberはホスト2名
 - WebSite `/#website` / Place `/#venue-shake-and-bake`（会場SHAKE&BAKE、住所・座標・会場Instagram）/ Person `/#person-<slug>`（ホスト・各回ゲスト）
-- 各回MusicEvent `/events/YYYY-MM-DD/#event`（日時+09:00、会場・主催者・出演者は@id参照、料金0円、フライヤー画像、公式告知InstagramをsameAs）
+- 各回MusicEvent `/events/YYYY-MM-DD/#event`（日時+09:00、会場・主催者・出演者は@id参照、料金はその回の `price`（不明な回はoffers省略、`isAccessibleForFree` は無料回のみtrue）、フライヤー画像、公式告知InstagramをsameAs）
 - WebPage/AboutPage/CollectionPage、BreadcrumbList、アーカイブのItemList、トップのFAQPage
 
 新規開催回・出演者は `data/events.json` に追加するだけで、HTML・構造化データ・sitemap・llms.txtが生成時に自動で整合します。JSON-LDを手編集しないこと。音楽性・スタイルは `data/brand.json` で一元管理し、Organizationの `knowsAbout`（音楽性）/`keywords`（スタイル）とWebSiteの `keywords` に反映します（`genre` はOrganization/MusicEventの適用対象外のため使わない）。各回MusicEventにはブランドのジャンル一覧を付けません（毎回全ジャンルがプレイされる誤認を避けるため）。
 
-料金表記は全ページ共通で「エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）」、予約不要、キャッシュオン。
+料金は基本エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）だが、有料回があり得る（有料の場合はフライヤー・キャプションに書かれる）。ブランド全体の文面（トップ・About・FAQ・メタ・llms.txt等）は「基本はエントランスフリー、ドネーション歓迎（回によって有料の場合あり）」と例外を明記し、各回ページ・トップhero・MusicEventはその回の `price` で分岐する。過去23回（2024-11-16〜2026-11-15）はフライヤー全て Entrance Free で `price: 0` 登録済み。`donation` はフライヤーに Donation Welcome が出る2025-10-25以降の回のみ true。予約不要、キャッシュオン。
 
 ## IndexNow（変更URL通知）
 
@@ -102,9 +102,10 @@ python3 scripts/validate.py   # リンク切れ・JSON-LD・必須表記チェ�
 既存の投稿フローは変更しない。Museのcronエージェントが定期実行（例: 毎日1回）で以下を行う:
 
 1. 連携済みInstagram（@concrete_resort）の `posts` を取得し、`data/events.json` の既知URLと照合して新規投稿を検知
-2. 新規投稿についてキャプションと `media-understanding`（フライヤー画像解析）から日付・時間・ゲストを抽出
+2. 新規投稿についてキャプションと `media-understanding`（フライヤー画像解析）から日付・時間・ゲスト・料金を抽出。料金は Entrance Free / ¥金額 / charge / door / 1drink 等の表記から読み取る（ドリンク価格「¥500〜」等と入場料を混同しない）
 3. 確度判定:
    - キャプションとフライヤーで日付・時間が一致 → 自動で `events.json` に追加し公開。その際、投稿のフライヤー画像（カルーセルは先頭）を幅800pxのWebPに軽量化し、`add --flyer-image` でbase64埋め込みSVG（`assets/flyers/YYYY-MM-DD.svg`）化して `flyer` / `flyer_width` / `flyer_height` も登録する。トップ最新投稿画像も `latest` コマンドで同様にSVG化される。画像はすべてテキスト（SVG）としてpushする
+   - 料金判定は非対称: フライヤーが Entrance Free でキャプションが無言または無料 → `--price 0`（Donation Welcome 明記があれば `--donation`）で自動公開。どちらか一方でも有料表記（金額）→ 自動公開せず `data/pending.json` に記録し**ユーザー確認**に回す（金額の読み違い・ドリンク価格との混同防止）。フライヤーに料金表記自体がない → `--price` なし（料金不明）で公開し、無料と断定しない。両者で金額が食い違う → pending
    - 片方のみ／不一致／日付が読み取れない → `data/pending.json` に記録し、**公開せずユーザー確認**に回す
    - 既存回と同じ日付の追加投稿は、回を増やさずInstagram URLだけ追記（重複統合）
 4. `generate.py` → `validate.py` → GitHubへpush（docs/含む。GitHub connector経由）→ Cloudflare Pages自動デプロイと公開反映を確認 → `scripts/indexnow_notify.py` で変更URLだけをIndexNowへ通知

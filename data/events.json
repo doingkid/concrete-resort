@@ -15,6 +15,7 @@
    ],
    "note_en": "First edition",
    "note_ja": "初回開催",
+   "price": 0,
    "start": "22:00"
   },
   {
@@ -30,6 +31,7 @@
    "instagram": [
     "https://www.instagram.com/p/DEcq1VjT2VR/"
    ],
+   "price": 0,
    "start": "22:00"
   },
   {
@@ -46,6 +48,7 @@
    "instagram": [
     "https://www.instagram.com/p/DEcq-pLzdoE/"
    ],
+   "price": 0,
    "start": "23:00"
   },
   {
@@ -62,6 +65,7 @@
    "instagram": [
     "https://www.instagram.com/p/DFRqrkKzbYb/"
    ],
+   "price": 0,
    "start": "23:00"
   },
   {
@@ -78,6 +82,7 @@
    "instagram": [
     "https://www.instagram.com/p/DGZwfNvJDf9/"
    ],
+   "price": 0,
    "start": "22:00"
   },
   {
@@ -95,6 +100,7 @@
    "instagram": [
     "https://www.instagram.com/p/DI1BfPazhd-/"
    ],
+   "price": 0,
    "start": "22:00"
   },
   {
@@ -111,6 +117,7 @@
    "instagram": [
     "https://www.instagram.com/p/DI7bMA5Ttob/"
    ],
+   "price": 0,
    "start": "22:00"
   },
   {
@@ -128,6 +135,7 @@
    "instagram": [
     "https://www.instagram.com/p/DKDmKZsThQA/"
    ],
+   "price": 0,
    "start": "22:00"
   },
   {
@@ -145,6 +153,7 @@
    "instagram": [
     "https://www.instagram.com/p/DK6XbSax6Mk/"
    ],
+   "price": 0,
    "start": "22:00"
   },
   {
@@ -164,6 +173,7 @@
    ],
    "note_en": "Held on the first day of the Mishima Grand Festival",
    "note_ja": "三嶋大祭り初日に合わせた開催",
+   "price": 0,
    "start": "20:00"
   },
   {
@@ -178,11 +188,13 @@
     "https://www.instagram.com/p/DNf0D6tJx_e/"
    ],
    "open_decks": true,
+   "price": 0,
    "start": "22:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2025-10-25",
+   "donation": true,
    "end": "27:00",
    "flyer": "assets/flyers/2025-10-25.svg",
    "flyer_height": 1000,
@@ -195,11 +207,13 @@
    "instagram": [
     "https://www.instagram.com/p/DPI0jqEE6bC/"
    ],
+   "price": 0,
    "start": "21:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2025-11-23",
+   "donation": true,
    "end": "21:00",
    "flyer": "assets/flyers/2025-11-23.svg",
    "flyer_height": 1000,
@@ -213,11 +227,13 @@
    ],
    "note_en": "Daytime edition",
    "note_ja": "お昼オープンの回",
+   "price": 0,
    "start": "15:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2026-01-25",
+   "donation": true,
    "end": "21:00",
    "flyer": "assets/flyers/2026-01-25.svg",
    "flyer_height": 1000,
@@ -231,11 +247,13 @@
    ],
    "note_en": "Moved to daytime hours from this edition",
    "note_ja": "この月からお昼開催に移行",
+   "price": 0,
    "start": "15:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2026-02-15",
+   "donation": true,
    "end": "21:00",
    "flyer": "assets/flyers/2026-02-15.svg",
    "flyer_height": 1000,
@@ -249,11 +267,13 @@
    "instagram": [
     "https://www.instagram.com/p/DUQXra5kXP5/"
    ],
+   "price": 0,
    "start": "15:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2026-03-15",
+   "donation": true,
    "end": "21:00",
    "flyer": "assets/flyers/2026-03-15.svg",
    "flyer_height": 1000,
@@ -267,11 +287,13 @@
    ],
    "note_en": "Third-Sunday schedule from this edition",
    "note_ja": "この月から第3日曜開催",
+   "price": 0,
    "start": "15:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2026-04-19",
+   "donation": true,
    "end": "21:00",
    "flyer": "assets/flyers/2026-04-19.svg",
    "flyer_height": 1000,
@@ -281,11 +303,13 @@
     "https://www.instagram.com/p/DW_TMnTERGc/"
    ],
    "open_decks": true,
+   "price": 0,
    "start": "15:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2026-05-17",
+   "donation": true,
    "end": "21:00",
    "flyer": "assets/flyers/2026-05-17.svg",
    "flyer_height": 1000,
@@ -296,11 +320,13 @@
     "https://www.instagram.com/p/DYbhLRXGeLr/"
    ],
    "open_decks": true,
+   "price": 0,
    "start": "15:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2026-06-21",
+   "donation": true,
    "end": "21:00",
    "flyer": "assets/flyers/2026-06-21.svg",
    "flyer_height": 1000,
@@ -310,11 +336,13 @@
     "https://www.instagram.com/p/DZUVGxtxwPC/"
    ],
    "open_decks": true,
+   "price": 0,
    "start": "15:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2026-08-15",
+   "donation": true,
    "end": "26:00",
    "flyer": "assets/flyers/2026-08-15.svg",
    "flyer_height": 988,
@@ -328,11 +356,13 @@
    "note_en": "Held on the night of the Mishima Grand Festival",
    "note_ja": "三嶋大祭りの夜に開催",
    "open_decks": true,
+   "price": 0,
    "start": "21:30"
   },
   {
    "confidence": "flyer+caption",
    "date": "2026-09-20",
+   "donation": true,
    "end": "21:00",
    "flyer": "assets/flyers/2026-09-20.svg",
    "flyer_height": 988,
@@ -342,11 +372,13 @@
     "https://www.instagram.com/p/DdINOYRzh1H/"
    ],
    "open_decks": true,
+   "price": 0,
    "start": "15:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2026-10-18",
+   "donation": true,
    "end": "21:00",
    "flyer": "assets/flyers/2026-10-18.svg",
    "flyer_height": 988,
@@ -356,11 +388,13 @@
     "https://www.instagram.com/p/DeZN6TPpCoX/"
    ],
    "open_decks": true,
+   "price": 0,
    "start": "15:00"
   },
   {
    "confidence": "flyer+caption",
    "date": "2026-11-15",
+   "donation": true,
    "end": "21:00",
    "flyer": "assets/flyers/2026-11-15.svg",
    "flyer_height": 1000,
@@ -380,6 +414,7 @@
    ],
    "note_en": "Joint edition with Banmawari CAMP. Japanese music only",
    "note_ja": "盤廻CAMPとの合同開催。日本の曲のみ",
+   "price": 0,
    "start": "15:00",
    "timetable": [
     [

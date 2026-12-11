@@ -22,6 +22,15 @@ IG = "https://www.instagram.com/concrete_resort/"
 VENUE_IG = "https://www.instagram.com/shake_and_bake.open_air/"
 WEEK_JA = ["月", "火", "水", "木", "金", "土", "日"]
 WEEK_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+# From Google Maps > Share > Embed a map for SHAKE AND BAKE.
+GOOGLE_MAP_EMBED = (
+    "https://www.google.com/maps/embed?pb="
+    "!1m18!1m12!1m3!1d3263.4807089495603!2d138.9130418!3d35.119675699999995"
+    "!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1"
+    "!3m3!1m2!1s0x60199146ed37e41f%3A0x67e349f125a2ecca"
+    "!2zU0hBS0UgQU5EIEJBS0XvvIjjgrfjgqfjgqTjgq_jgqLjg7Pjg4njg5njgqTjgq_vvIk"
+    "!5e0!3m2!1sja!2sjp!4v1797002541218!5m2!1sja!2sjp"
+)
 
 def esc(value):
     return html.escape(str(value), quote=True)
@@ -302,11 +311,17 @@ def venue_map(lang):
     directions = translated(lang, "地図アプリで徒歩ルートを開く", "Open walking directions")
     credit = translated(lang, "国土地理院の淡色地図を加工", "Adapted from the GSI pale map")
     return f"""<figure class="venue-map">
+<iframe class="venue-google-map" src="{esc(GOOGLE_MAP_EMBED)}" title="{esc(title)}"
+loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<noscript>
+<style>.venue-google-map {{ display: none; }}</style>
 <div class="venue-map-image">
 <img src="/assets/venue-map.webp" width="756" height="332" alt="{esc(title)}" loading="lazy" decoding="async">
 <span class="venue-pin" aria-hidden="true"><span>SHAKE&amp;BAKE 3F</span></span>
 </div>
-<figcaption>{caption}<small><a href="https://maps.gsi.go.jp/development/">{credit}</a></small></figcaption>
+<small class="venue-map-credit"><a href="https://maps.gsi.go.jp/development/">{credit}</a></small>
+</noscript>
+<figcaption>{caption}</figcaption>
 </figure>
 <div class="map-links" role="group" aria-label="{directions}">
 {action(apple, translated(lang, "Appleマップ", "Apple Maps"))}

@@ -17,6 +17,10 @@ BASE = cfg["base_url"].rstrip("/")
 # IndexNow key is public by design (hosted at /<key>.txt for ownership
 # verification); it is not a credential. See scripts/indexnow_notify.py.
 INDEXNOW_KEY = cfg.get("indexnow_key", "")
+# Google Search Console ownership verification token; public by design
+# (rendered as a meta tag in every page head). Managed in site.config.json
+# so regeneration never drops it.
+GOOGLE_SITE_VERIFICATION = cfg.get("google_site_verification", "")
 PREFIX = urlparse(BASE).path.rstrip("/")  # subpath hosting (GitHub Pages project site)
 data = json.loads((ROOT / "data/events.json").read_text())
 # Brand music/style info is managed in one place (data/brand.json) and
@@ -318,6 +322,7 @@ def page(lang, path, title, desc, body, jsonld=None, og_image=None,
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{f'<meta name="google-site-verification" content="{esc(GOOGLE_SITE_VERIFICATION)}">' if GOOGLE_SITE_VERIFICATION else ''}
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{BASE}{path}">

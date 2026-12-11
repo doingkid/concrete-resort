@@ -11,6 +11,7 @@ OUT = ROOT / "docs"
 _cfg = json.loads((ROOT / "site.config.json").read_text())
 BASE = _cfg["base_url"].rstrip("/")
 INDEXNOW_KEY = _cfg.get("indexnow_key", "")
+GOOGLE_SITE_VERIFICATION = _cfg.get("google_site_verification", "")
 PREFIX = urlparse(BASE).path.rstrip("/")
 errors = []
 
@@ -18,6 +19,16 @@ for f in ["index.html", "en/index.html", "about/index.html", "en/about/index.htm
           "events/index.html", "en/events/index.html", "sitemap.xml", "robots.txt", "llms.txt", "404.html", ".nojekyll"]:
     if not (OUT / f).exists():
         errors.append(f"missing: {f}")
+
+# Google Search Console verification meta must survive regeneration
+if not GOOGLE_SITE_VERIFICATION:
+    errors.append("google_site_verification missing in site.config.json")
+else:
+    _tag = f'<meta name="google-site-verification" content="{GOOGLE_SITE_VERIFICATION}">'
+    for _f in ["index.html", "en/index.html"]:
+        _p = OUT / _f
+        if _p.exists() and _tag not in _p.read_text(encoding="utf-8"):
+            errors.append(f"google-site-verification meta missing: {_f}")
 
 htmls = sorted(OUT.rglob("*.html"))
 defined_ids = set()   # @ids defined anywhere on the site

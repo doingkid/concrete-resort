@@ -234,15 +234,13 @@ def instagram_hero(lang):
     post = json.loads(manifest.read_text(encoding="utf-8"))
     image = post["image"]
     url = esc(post["url"])
-    day = date.fromisoformat(post["posted_on"])
     label = translated(lang, "Instagramの最新投稿", "Latest Instagram post")
     alt = esc(translated(lang, "CONCRETE RESORTのInstagram投稿画像", "CONCRETE RESORT Instagram post image"))
-    link = translated(lang, "投稿を見る", "View post")
+    link = translated(lang, "Instagramで投稿を見る", "View post on Instagram")
     return f"""<figure class="poster hero-poster" aria-label="{label}">
 <a class="poster-art" href="{url}"><img src="/{esc(image)}" alt="{alt}"
  width="{post['width']}" height="{post['height']}" fetchpriority="high" decoding="async"></a>
-<figcaption><span>Instagram · <time datetime="{day}">{day:%Y.%m.%d}</time></span>
-<a href="{url}">{link} {direction()}</a></figcaption>
+<figcaption><a href="{url}">{link} {direction()}</a></figcaption>
 </figure>"""
 
 

@@ -109,7 +109,6 @@ python3 scripts/validate.py   # リンク切れ・JSON-LD・必須表記チェ�
    - 既存回と同じ日付の追加投稿は、回を増やさずInstagram URLだけ追記（重複統合）
 4. `generate.py` → `validate.py` → GitHubへpush（docs/含む。GitHub connector経由）→ Cloudflare Pages自動デプロイと公開反映を確認 → `scripts/indexnow_notify.py` で変更URLだけをIndexNowへ通知
 5. キャプション原文は保存・転載しない（抽出した事実のみ保持）。Instagram APIの429が出たらその回は停止する
-6. 新規投稿がない日も毎日再生成し、開催日の経過で「次回→過去」に変わる等の差分があれば検証→push→公開確認→IndexNow通知まで行う。生成は決定的（タイムスタンプ等なし）なので、差分がなければ何もしない（無駄なコミットを作らない）
 
 cron化に必要なもの:
 - GitHub connectorの連携維持（認証はconnector内。トークンの平文保管はしない）

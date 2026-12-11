@@ -60,7 +60,7 @@ def disp_time(e):
 def guests_text(e, lang):
     parts = list(e.get("guests", []))
     if e.get("open_decks"):
-        parts.append("Open Decks（飛び込み歓迎）" if lang == "ja" else "Open Decks")
+        parts.append("Open Decks（飛び込みDJ歓迎）" if lang == "ja" else "Open Decks (anyone can play)")
     return " / ".join(parts)
 
 # --- Entity graph (Schema.org JSON-LD) -------------------------------------
@@ -572,8 +572,8 @@ def home_page(lang):
                          "A relaxed hangout at SHAKE&amp;BAKE 3F, lounging on the sofa with some BGM.")
     intro = translated(
         lang,
-        "三島のシェイクアンドベイク3階で、月1回やっているDJイベントです。和モノ、シティ・ポップ、ソウル、ディスコ、レゲエ。その日のセレクター次第で、かかる曲はだいぶ変わります。ふらっと一杯だけでも、ソファでゆっくり過ごすのも大歓迎。ホストはNakkasonとNoby、ゲストを呼ぶ回やオープンデッキの回もあります。",
-        "Once a month, upstairs at SHAKE&amp;BAKE in Mishima. What plays depends on who's selecting — Japanese music, city pop, soul, disco, reggae, whatever they bring. Come by for one drink, or stay on the sofa all afternoon. Hosted by Nakkason and Noby, with guests and open decks some months.",
+        "三島のシェイクアンドベイク3階で、月1回やっているDJイベントです。和モノ、シティ・ポップ、ソウル、ディスコ、レゲエ。その日のセレクター次第で、かかる曲はだいぶ変わります。ふらっと一杯だけでも、ソファでゆっくり過ごすのも大歓迎。ホストはNakkasonとNoby、ゲストを呼ぶ回や、飛び込みでDJできるオープンデッキの回もあります。",
+        "Once a month, upstairs at SHAKE&amp;BAKE in Mishima. What plays depends on who's selecting — Japanese music, city pop, soul, disco, reggae, whatever they bring. Come by for one drink, or stay on the sofa all afternoon. Hosted by Nakkason and Noby, with guest selectors some months, and open decks — where anyone can step up and play — on others.",
     )
     archive = heading("Archive", translated(lang, "これまでの記録", "Past editions"))
     visit = heading("Visit", translated(lang, "会場とアクセス", "Venue &amp; access"))
@@ -665,8 +665,8 @@ def about_page(lang):
     )
     decks = translated(
         lang,
-        "ホストはNakkasonとNoby。ゲストをお呼びする回もあれば、オープンデッキで飛び込み歓迎の回もあります。オープンデッキのときは、レコードでもPCでも持ち込んで、何かかけてください。はげしすぎない曲が合うかも。",
-        "Hosted by Nakkason and Noby. Some months we invite guests; some months it's open decks — bring records or a laptop and play something. Nothing too intense fits best.",
+        "ホストはNakkasonとNoby。ゲストをお呼びする回もあれば、オープンデッキの回もあります。オープンデッキの回は、来た人がその場でDJできる飛び込み制です。レコードでもPCでも持ち込んで、何かかけてください。はげしすぎない曲が合うかも。",
+        "Hosted by Nakkason and Noby. Some months we invite guests; some months it's open decks, where anyone who shows up can play. Bring records or a laptop and play something. Nothing too intense fits best.",
     )
     history = [
         (translated(lang, "2024年11月", "Nov 2024"), translated(lang, "シェイクアンドベイク3階を知ってもらうために始めた、深夜の定期営業イベントでした。", "Started late at night, to get people up to SHAKE&amp;BAKE’s third floor.")),
@@ -750,12 +750,14 @@ def home_faq(lang):
             ("予約は必要ですか？料金はいくらですか？", "予約はいりません。入場は無料で、ドネーション歓迎。ドリンクはその都度払いです。"),
             ("会場はどこですか？", "シェイクアンドベイク（SHAKE&BAKE）の3階です。静岡県三島市本町6-6、グリッドビル3階。三島広小路駅から歩いて4分くらいです。"),
             ("一人でも行けますか？", "もちろん。ソファに座って一杯、くらいの感じなので、一人でふらっと寄ってもらえたら嬉しいです。"),
+            ("DJとして参加できますか？", "オープンデッキの回は、来た人がその場でDJできる飛び込み制です。レコードでもPCでも持ち込んで、何かかけてください。どの回がオープンデッキかはInstagram（@concrete_resort）でお知らせします。"),
         ]
     return [
         ("When is CONCRETE RESORT held?", "Usually the third Sunday of the month, 15:00–21:00. Special editions and changes are announced on Instagram (@concrete_resort)."),
         ("Do I need a reservation? How much does it cost?", "No reservation needed. Entry is free, donations welcome, and drinks are pay-as-you-go."),
         ("Where is the venue?", "SHAKE&BAKE, on the 3rd floor of the Grid Building, 6-6 Honcho, Mishima, Shizuoka. About a 4-minute walk from Mishima-Hirokoji Station (Izuhakone Railway Sunzu Line)."),
         ("Can I come alone?", "Of course. Grab a seat on the sofa and a drink — plenty of people come on their own."),
+        ("Can I DJ?", "On open-decks dates, anyone who shows up can play — just bring records or a laptop. We announce open-decks dates on Instagram (@concrete_resort)."),
     ]
 
 

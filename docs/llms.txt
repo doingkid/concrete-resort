@@ -12,7 +12,7 @@
 - ホスト: Nakkason、Noby
 - 開始: 2024年11月
 - Instagram: https://www.instagram.com/concrete_resort/
-- 公式サイト: https://doingkid.github.io/concrete-resort/
+- Home: https://doingkid.github.io/concrete-resort/
 - 開催アーカイブ: https://doingkid.github.io/concrete-resort/events/
 
 ## 開催履歴

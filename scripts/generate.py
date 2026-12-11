@@ -195,7 +195,7 @@ def date_label(e, lang):
 
 
 def next_section(lang, upcoming):
-    label = translated(lang, "次回開催", "Next event")
+    label = translated(lang, "次回", "Next event")
     if upcoming:
         date_display = date_label(upcoming, lang)
         description = f'{disp_time(upcoming)} · SHAKE&amp;BAKE 3F'
@@ -215,7 +215,7 @@ def next_section(lang, upcoming):
 def poster(e, lang, hero=False):
     art = flyer_image(e, lang, eager=hero)
     title = translated(lang, "フライヤーを見る", "View this edition")
-    caption = translated(lang, "過去のフライヤー", "From the archive") if hero else title
+    caption = translated(lang, "当時のフライヤー", "From the archive") if hero else title
     return f"""<figure class="poster{' hero-poster' if hero else ''}">
 <a class="poster-art" href="{issue_path(e, lang)}">{art}</a>
 <figcaption><time datetime="{e['date']}">{e['date'].replace('-', '.')}</time>
@@ -305,17 +305,17 @@ def home_page(lang):
     upcoming = next((e for e in reversed(events) if e["date"] >= TODAY.isoformat()), None)
     illustrated = [e for e in past if flyer_for(e)]
     hero = poster(illustrated[0], lang, hero=True) if illustrated else ""
-    archive_link = action(localized(lang, "/events/"), translated(lang, "すべての開催回", "All editions"))
-    about_link = action(localized(lang, "/about/"), translated(lang, "イベントについて", "About the event"))
+    archive_link = action(localized(lang, "/events/"), translated(lang, "開催一覧へ", "Full archive"))
+    about_link = action(localized(lang, "/about/"), translated(lang, "CONCRETE RESORTについて", "About CONCRETE RESORT"))
     map_link = action(MAP, translated(lang, "地図を開く", "Open map"))
-    tagline = translated(lang, "ソファでのんびりお酒を飲む、三島のDJイベント。",
-                         "A DJ gathering for slow afternoons, a sofa and a drink.")
+    tagline = translated(lang, "本町の3階、ソファで一杯。",
+                         "A sofa, a drink and a few good records.")
     intro = translated(
         lang,
-        "静岡県三島市、SHAKE&amp;BAKEの3階。ふらっと一杯だけでも、ソファでゆっくり選曲を楽しんでも。NakkasonとNobyがホストを務め、回によってゲストDJやオープンデッキを迎えます。",
-        "Upstairs at SHAKE&amp;BAKE in Mishima, Shizuoka. Stop in for a drink or settle into a sofa and listen for a while. Nakkason and Noby host, with guest selectors and open decks on some editions.",
+        "静岡県三島市、SHAKE&amp;BAKEの3階で開く月1回のDJイベント。ふらっと一杯だけでも、ソファでゆっくり選曲を楽しんでも。ホストはNakkasonとNoby。ゲストDJやオープンデッキの回もあります。",
+        "A monthly DJ gathering upstairs at SHAKE&amp;BAKE in Mishima, Shizuoka. Drop in for a drink or settle into a sofa and listen for a while. Hosted by Nakkason and Noby, with guest selectors and open decks on some dates.",
     )
-    archive = heading("Archive", translated(lang, "開催アーカイブ", "Past editions"))
+    archive = heading("Archive", translated(lang, "これまでの記録", "Past editions"))
     visit = heading("Visit", translated(lang, "会場とアクセス", "Venue &amp; access"))
     questions = heading("FAQ", translated(lang, "よくある質問", "Good to know"))
     faq_html = "".join(f"<div><dt>{esc(q)}</dt><dd>{esc(a)}</dd></div>" for q, a in faq)
@@ -371,9 +371,9 @@ def events_index(lang):
             + '<div class="print-grid">' + "".join(poster(e, lang) for e in illustrated)
             + "</div></div></section>"
         )
-    subtitle = translated(lang, "2024年11月の初回からの開催記録。", "Every edition since November 2024.")
+    subtitle = translated(lang, "深夜にはじまり、日曜の午後へ。2024年11月からの開催記録。", "From late nights to Sunday afternoons. The archive begins in November 2024.")
     regular = translated(lang, "エントランスフリー／ドネーション歓迎", "Entrance Free / Donation Welcome")
-    archive_label = translated(lang, "開催アーカイブ", "Archive")
+    archive_label = translated(lang, "これまでの記録", "Archive")
     body = page_intro(archive_label, subtitle)
     body += f'<div class="shell archive-index">{group}<p class="note">{regular}</p></div>{gallery}'
     return page(lang, localized(lang, "/events/"), title, desc, body)
@@ -387,7 +387,7 @@ def about_page(lang):
         "CONCRETE RESORT（コンクリートリゾート）とは: 2024年11月開始、三島・SHAKE&BAKE 3Fで原則毎月第3日曜15:00–21:00開催の、ソファでのんびりお酒を飲むDJイベント。ホストNakkason/Noby、エントランスフリー、ドネーション歓迎。",
         "About CONCRETE RESORT: a relaxed monthly DJ event at SHAKE&BAKE 3F, Mishima, since November 2024. Third Sunday monthly 15:00-21:00, hosted by Nakkason and Noby, free entrance, donations welcome.",
     )
-    lead = translated(lang, "ソファでのんびりお酒を飲むDJイベント。", "A relaxed DJ gathering in Mishima, Shizuoka.")
+    lead = translated(lang, "選曲を聴きながら、お酒やコーヒーを。", "A place to sit, listen and have a drink.")
     intro = translated(
         lang,
         "CONCRETE RESORT（コンクリートリゾート）は、静岡県三島市のSHAKE&amp;BAKE 3Fで開かれる月1回のDJイベントです。踊っても、ソファに座ってゆったりした選曲をBGMにお酒やコーヒーを楽しんでも。日曜の昼下がりにふらっと一杯だけでも、友人と長居しても歓迎です。",
@@ -405,9 +405,9 @@ def about_page(lang):
         (translated(lang, "2026年3月", "Mar 2026"), translated(lang, "原則毎月第3日曜日の開催に。", "Settled on the third Sunday of every month, in principle.")),
     ]
     specials = translated(lang, "三嶋大祭りに合わせた夜開催や、他イベントとの合同開催もあります。", "Special editions include sessions during the Mishima Grand Festival and collaborations with other parties.")
-    about_title = translated(lang, "CONCRETE RESORTとは", "About CONCRETE RESORT")
-    about = heading("Concept", translated(lang, "三島の3階で", "Upstairs in Mishima"))
-    timeline = heading("History", translated(lang, "沿革", "How it started"))
+    about_title = translated(lang, "三島、本町の3階", "Upstairs in Mishima")
+    about = heading("About", translated(lang, "ソファと選曲", "The room and the music"))
+    timeline = heading("History", translated(lang, "深夜から日曜の午後へ", "From late nights to Sundays"))
     visit = heading("Visit", translated(lang, "会場とアクセス", "Venue &amp; access"))
     archive_url = localized(lang, "/events/")
     archive_label = translated(lang, "開催アーカイブ", "Event archive")
@@ -544,7 +544,7 @@ Sitemap: {BASE}/sitemap.xml
              "- アクセス: 伊豆箱根鉄道駿豆線・三島広小路駅から徒歩約4分",
              "- 料金: エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）、キャッシュオン",
              "- 予約: 不要", "- ホスト: Nakkason、Noby", "- 開始: 2024年11月",
-             f"- Instagram: {IG}", f"- 公式サイト: {BASE}/", f"- 開催アーカイブ: {BASE}/events/",
+             f"- Instagram: {IG}", f"- Home: {BASE}/", f"- 開催アーカイブ: {BASE}/events/",
              "", "## 開催履歴", ""]
     for e in events:
         lines.append(f"- {e['date']} {disp_time(e)} {e.get('title','CONCRETE RESORT')} — {guests_text(e,'ja')} ({BASE}/events/{e['date']}/)")

@@ -10,7 +10,8 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 - `site.config.json` — ベースURL設定。実URL `https://concrete-resort.pages.dev`（canonical / sitemap / OGP / JSON-LD / 内部リンクはすべてここから生成）
 - `scripts/generate.py` — 静的HTML生成（トップ / about / events一覧 / 各回 / 英語版ミラー / sitemap.xml / robots.txt / llms.txt）
 - `scripts/update_from_instagram.py` — 新規投稿の取り込み補助（確度判定・重複統合・pending振り分け）
-- `scripts/validate.py` — リンク切れ・JSON-LDエンティティ整合（@id参照切れ・必須項目）・canonical/sitemap/robots・必須表記の検証
+- `scripts/validate.py` — リンク切れ・JSON-LDエンティティ整合（@id参照切れ・必須項目）・canonical/sitemap/robots・必須表記・IndexNowキーファイルの検証
+- `scripts/indexnow_notify.py` — IndexNow変更URL通知（下記）
 - `scripts/webp_to_svg.py` — WebPをbase64埋め込みSVG（テキスト）に変換。GitHub connectorのsnapshot-pushがUTF-8テキスト専用でバイナリをpushできないため、フライヤー等の画像はこの形式で持つ
 - `assets/` — 共通CSS、ローカルフォント、フライヤー。生成時に `docs/assets/` へコピー
 - `docs/` — 生成物（Cloudflare Pagesのbuild出力ディレクトリ）
@@ -37,6 +38,18 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 新規開催回・出演者は `data/events.json` に追加するだけで、HTML・構造化データ・sitemap・llms.txtが生成時に自動で整合します。JSON-LDを手編集しないこと。音楽性・スタイルは `data/brand.json` で一元管理し、Organizationの `knowsAbout`（音楽性）/`keywords`（スタイル）とWebSiteの `keywords` に反映します（`genre` はOrganization/MusicEventの適用対象外のため使わない）。各回MusicEventにはブランドのジャンル一覧を付けません（毎回全ジャンルがプレイされる誤認を避けるため）。
 
 料金表記は全ページ共通で「エントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）」、予約不要、キャッシュオン。
+
+## IndexNow（変更URL通知）
+
+Bing等の参加検索エンジンへ、追加・変更・削除されたURLだけを即時通知します（公式仕様 https://www.indexnow.org/documentation 準拠、送信先は `https://api.indexnow.org/indexnow` のみ。GoogleはIndexNow非参加）。
+
+- キーは `site.config.json` の `indexnow_key`（公開情報。認証情報ではない）。生成時に所有権確認ファイル `docs/<key>.txt`（本文はキー文字列のみ）が自動出力されるので、再生成で消失しない
+- `python3 scripts/indexnow_notify.py` — sitemapのURL一覧と各ページ内容ハッシュを前回通知時の状態と比較し、新規・変更・削除URLだけを通知する。初回は主要ページ（トップ/about/events/英語版/最新開催回）のみ通知し、以降は差分のみ。変更がなければ何も送信しない
+- 通知前に公開サイトへの反映（キーファイル取得、ライブsitemapのURL集合一致、変更ページ200・削除ページ非200）を上限付きで待って確認する。一時エラー（429/5xx/ネットワーク）は指数バックオフでリトライし、失敗時は状態を進めないため次回実行で再試行される
+- 状態ファイルとログはリポジトリ外に置く（push対象外）:
+  - 状態: `~/workspace/goals/concrete-resort/hidden_files/indexnow-state.json`
+  - ログ: `~/workspace/goals/concrete-resort/hidden_files/indexnow.log`（日時・URL数・ステータス・対象URLをJSON Linesで記録）
+- 自動更新cronでは、push→Cloudflare Pages自動デプロイ→公開確認の後にこのスクリプトを実行する。手動確認は `--dry-run`（送信・状態保存なし）
 
 ## ローカル生成・検証
 
@@ -103,7 +116,7 @@ python3 scripts/validate.py   # リンク切れ・JSON-LD・必須表記チェ�
    - キャプションとフライヤーで日付・時間が一致 → 自動で `events.json` に追加し公開。その際、投稿のフライヤー画像（カルーセルは先頭）を幅800pxのWebPに軽量化し、`add --flyer-image` でbase64埋め込みSVG（`assets/flyers/YYYY-MM-DD.svg`）化して `flyer` / `flyer_width` / `flyer_height` も登録する。トップ最新投稿画像も `latest` コマンドで同様にSVG化される。画像はすべてテキスト（SVG）としてpushする
    - 片方のみ／不一致／日付が読み取れない → `data/pending.json` に記録し、**公開せずユーザー確認**に回す
    - 既存回と同じ日付の追加投稿は、回を増やさずInstagram URLだけ追記（重複統合）
-4. `generate.py` → `validate.py` → GitHubへpush（docs/含む。GitHub connector経由）
+4. `generate.py` → `validate.py` → GitHubへpush（docs/含む。GitHub connector経由）→ Cloudflare Pages自動デプロイと公開反映を確認 → `scripts/indexnow_notify.py` で変更URLだけをIndexNowへ通知
 5. キャプション原文は保存・転載しない（抽出した事実のみ保持）。Instagram APIの429が出たらその回は停止する
 
 cron化に必要なもの:

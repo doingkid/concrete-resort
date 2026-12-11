@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs"
 cfg = json.loads((ROOT / "site.config.json").read_text())
 BASE = cfg["base_url"].rstrip("/")
+# IndexNow key is public by design (hosted at /<key>.txt for ownership
+# verification); it is not a credential. See scripts/indexnow_notify.py.
+INDEXNOW_KEY = cfg.get("indexnow_key", "")
 PREFIX = urlparse(BASE).path.rstrip("/")  # subpath hosting (GitHub Pages project site)
 data = json.loads((ROOT / "data/events.json").read_text())
 # Brand music/style info is managed in one place (data/brand.json) and
@@ -856,6 +859,9 @@ Sitemap: {BASE}/sitemap.xml
               "Style: " + ", ".join(BRAND["style_keywords"]) + ". Representative sounds: " + ", ".join(BRAND["music_keywords"]) + ". These describe the brand overall, not a promise that every genre is played at every edition.",
               f"Archive: {BASE}/en/events/", ""]
     write("llms.txt", "\n".join(lines))
+    if INDEXNOW_KEY:
+        # IndexNow ownership verification file: body must be exactly the key.
+        write(f"{INDEXNOW_KEY}.txt", INDEXNOW_KEY)
     write(".nojekyll", "")
     print(f"generated {len(urls)} urls, {len(events)} events -> {OUT}")
 

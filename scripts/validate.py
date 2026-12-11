@@ -8,7 +8,9 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs"
-BASE = json.loads((ROOT / "site.config.json").read_text())["base_url"].rstrip("/")
+_cfg = json.loads((ROOT / "site.config.json").read_text())
+BASE = _cfg["base_url"].rstrip("/")
+INDEXNOW_KEY = _cfg.get("indexnow_key", "")
 PREFIX = urlparse(BASE).path.rstrip("/")
 errors = []
 
@@ -153,6 +155,16 @@ if "Disallow: /" in robots:
     errors.append("robots.txt blocks crawling")
 if f"Sitemap: {BASE}/sitemap.xml" not in robots:
     errors.append("robots.txt sitemap line missing/wrong")
+
+# IndexNow: key configured and verification file generated with exact body
+if not INDEXNOW_KEY:
+    errors.append("indexnow_key missing in site.config.json")
+else:
+    key_file = OUT / f"{INDEXNOW_KEY}.txt"
+    if not key_file.exists():
+        errors.append("IndexNow key file missing in docs/")
+    elif key_file.read_text(encoding="utf-8") != INDEXNOW_KEY:
+        errors.append("IndexNow key file body is not exactly the key")
 
 if errors:
     print("\n".join(errors)); sys.exit(1)

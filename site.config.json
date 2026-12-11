@@ -1,1 +1,6 @@
-{"base_url":"https://concrete-resort.pages.dev","base_url_is_placeholder":false,"note":"実URL（Cloudflare Pages、プロジェクト concrete-resort、GitHubリポジトリ doingkid/concrete-resort の main ブランチ push で自動デプロイ、build出力 docs/）。canonical・sitemap・OGP・JSON-LD・内部リンクはすべてこの値から生成される。独自ドメインへ移行する場合は事前承認のうえここを差し替えて再生成・再pushすること。"}
+{
+  "base_url": "https://concrete-resort.pages.dev",
+  "base_url_is_placeholder": false,
+  "note": "実URL（Cloudflare Pages、プロジェクト concrete-resort、GitHubリポジトリ doingkid/concrete-resort の main ブランチ push で自動デプロイ、build出力 docs/）。canonical・sitemap・OGP・JSON-LD・内部リンクはすべてこの値から生成される。独自ドメインへ移行する場合は事前承認のうえここを差し替えて再生成・再pushすること。",
+  "indexnow_key": "a8a367e84ef18badff42aeca7f0b55a8"
+}

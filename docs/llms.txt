@@ -1,6 +1,6 @@
 # CONCRETE RESORT
 
-> CONCRETE RESORT（コンクリートリゾート）は、静岡県三島市のSHAKE&BAKE 3階で月1回やっているDJイベントです。日曜の昼下がりに、ソファに座ってゆっくり音楽とお酒を楽しむ時間です。かかる曲はその日のセレクター次第で、和モノ、シティ・ポップ、ソウル、ディスコ、レゲエ、ラヴァーズ・ロック、バレアリックなど、ジャンルは絞っていません。
+> CONCRETE RESORT（コンクリートリゾート、愛称コンクリ）は、静岡県三島市のSHAKE&BAKE 3階で月1回やっているDJイベントです。日曜の昼下がりに、ソファに座ってゆっくり音楽とお酒を楽しむ時間です。かかる曲はその日のセレクター次第で、和モノ、シティ・ポップ、ソウル、ディスコ、レゲエ、ラヴァーズ・ロック、バレアリックなど、ジャンルは絞っていません。
 
 ## 音楽性・スタイル
 
@@ -22,6 +22,7 @@
 - Home: https://concrete-resort.pages.dev/
 - 開催アーカイブ: https://concrete-resort.pages.dev/events/
 - CONCRETE RESORTとは: https://concrete-resort.pages.dev/about/
+- FAQ: https://concrete-resort.pages.dev/#faq
 - English: https://concrete-resort.pages.dev/en/
 
 ## 開催履歴

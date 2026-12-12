@@ -163,7 +163,7 @@ def organization_node(lang):
     return {
         "@type": "Organization", "@id": ORG_ID,
         "name": "CONCRETE RESORT", "alternateName": ["コンクリートリゾート", "コンクリ"],
-        "url": BASE + "/", "sameAs": [IG], "foundingDate": "2024-11",
+        "url": BASE + "/", "sameAs": [IG, BASE + "/"], "foundingDate": "2024-11",
         "logo": BASE + "/assets/favicon.svg",
         "description": translated(
             lang,
@@ -255,10 +255,13 @@ def event_jsonld(e, lang):
             "isAccessibleForFree": e["price"] == 0} if e.get("price") is not None else {}),
         **({"sameAs": list(e["instagram"])} if e.get("instagram") else {}),
     }
-    performers = [person_node(g) for g in e.get("guests", [])]
-    if performers:
-        node["performer"] = [{"@id": p["@id"]} for p in performers]
-    return [node] + performers
+    # Hosts perform at every edition; guests come from events.json only.
+    # Host Person nodes are already in the page graph (see page()), so only
+    # guest nodes are returned here. Dedupe when a host is also listed as
+    # a guest (e.g. joint editions).
+    guest_names = [g for g in e.get("guests", []) if g not in HOSTS]
+    node["performer"] = [{"@id": person_id(n)} for n in HOSTS + guest_names]
+    return [node] + [person_node(g) for g in guest_names]
 
 
 # Flyer artwork is optional per edition: events.json carries the flyer path
@@ -982,7 +985,7 @@ Allow: /
 Sitemap: {BASE}/sitemap.xml
 """)
     lines = ["# CONCRETE RESORT", "",
-             "> CONCRETE RESORT（コンクリートリゾート）は、静岡県三島市のSHAKE&BAKE 3階で月1回やっているDJイベントです。日曜の昼下がりに、ソファに座ってゆっくり音楽とお酒を楽しむ時間です。かかる曲はその日のセレクター次第で、和モノ、シティ・ポップ、ソウル、ディスコ、レゲエ、ラヴァーズ・ロック、バレアリックなど、ジャンルは絞っていません。",
+             "> CONCRETE RESORT（コンクリートリゾート、愛称コンクリ）は、静岡県三島市のSHAKE&BAKE 3階で月1回やっているDJイベントです。日曜の昼下がりに、ソファに座ってゆっくり音楽とお酒を楽しむ時間です。かかる曲はその日のセレクター次第で、和モノ、シティ・ポップ、ソウル、ディスコ、レゲエ、ラヴァーズ・ロック、バレアリックなど、ジャンルは絞っていません。",
              "", "## 音楽性・スタイル", "",
              "- スタイル: " + "、".join(BRAND["style_keywords_ja"]) + "（" + ", ".join(BRAND["style_keywords"]) + "）",
              "- 代表的な音楽性: " + "、".join(BRAND["music_keywords_ja"]) + "（" + ", ".join(BRAND["music_keywords"]) + "）",
@@ -995,7 +998,8 @@ Sitemap: {BASE}/sitemap.xml
              "- 予約: 不要", "- ホスト: Nakkason、Noby", "- 開始: 2024年11月",
              f"- Instagram: {IG}", f"- 会場Instagram: {VENUE_IG}",
              f"- Home: {BASE}/", f"- 開催アーカイブ: {BASE}/events/",
-             f"- CONCRETE RESORTとは: {BASE}/about/", f"- English: {BASE}/en/",
+             f"- CONCRETE RESORTとは: {BASE}/about/", f"- FAQ: {BASE}/#faq",
+             f"- English: {BASE}/en/",
              "", "## 開催履歴", ""]
     for e in events:
         admission = f" 入場料¥{e['price']:,}" if e.get("price") else ""

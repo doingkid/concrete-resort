@@ -451,6 +451,22 @@
     ]
    ],
    "title": "CONCRETE RESORT × 盤廻CAMP"
+  },
+  {
+   "date": "2026-12-20",
+   "start": "15:00",
+   "end": "21:00",
+   "guests": [],
+   "instagram": [
+    "https://www.instagram.com/p/Dg_U1NEzRDE/"
+   ],
+   "confidence": "caption+flyer",
+   "open_decks": true,
+   "price": 0,
+   "donation": true,
+   "flyer": "assets/flyers/2026-12-20.svg",
+   "flyer_width": 800,
+   "flyer_height": 981
   }
  ],
  "unconfirmed": [

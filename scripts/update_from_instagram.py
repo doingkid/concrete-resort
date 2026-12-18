@@ -23,7 +23,7 @@
 読み取れた回は自動公開せず pending でユーザー確認に回すこと（cron手順参照）。
 """
 import argparse, json, re, subprocess, sys
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -90,6 +90,8 @@ def cmd_add(a):
     if a.confidence not in ("caption+flyer", "caption", "flyer"):
         sys.exit("confidence が不正。確度が低い場合は pending に回すこと。")
     data = load(EVENTS, {"events": [], "unconfirmed": []})
+    # Sitemap <lastmod> source: date this edition's page was added/updated (JST).
+    today_jst = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
     if any(e["date"] == a.date for e in data["events"]):
         # 同じ開催回の追加投稿はURLだけ追記（重複回を作らない）
         for e in data["events"]:
@@ -98,11 +100,13 @@ def cmd_add(a):
                     e["instagram"].append(a.instagram)
                 apply_price(e, a)
                 register_flyer(e, a)
+                e["page_updated"] = today_jst
         print(f"{a.date}: 既存回にInstagram URLを追記")
     else:
         ev = {"date": a.date, "start": a.start, "end": a.end,
               "guests": [g.strip() for g in a.guests.split(",") if g.strip()],
-              "instagram": [a.instagram], "confidence": a.confidence}
+              "instagram": [a.instagram], "confidence": a.confidence,
+              "page_updated": today_jst}
         if a.open_decks:
             ev["open_decks"] = True
         if a.title:

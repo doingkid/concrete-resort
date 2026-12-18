@@ -29,6 +29,17 @@ data = json.loads((ROOT / "data/events.json").read_text())
 # every edition plays every genre; per-edition facts stay in events.json.
 BRAND = json.loads((ROOT / "data/brand.json").read_text())
 events = sorted(data["events"], key=lambda e: e["date"], reverse=True)
+# Sitemap <lastmod>: real content dates only (Google ignores uniform/fake
+# values). Archive pages were created at site launch and last substantively
+# regenerated 2026-12-13 (llms.txt / structured-data expansion); editions
+# added later carry "page_updated" in events.json (stamped by
+# update_from_instagram.py on add/update).
+ARCHIVE_LASTMOD = "2026-12-13"
+_latest_ig = json.loads((ROOT / "data/latest_instagram.json").read_text()) \
+    if (ROOT / "data/latest_instagram.json").exists() else {}
+# Top / events index change whenever a new edition or Instagram post lands.
+INDEX_LASTMOD = max([ARCHIVE_LASTMOD, _latest_ig.get("posted_on", "")]
+                    + [e.get("page_updated", "") for e in events])
 
 VENUE = {"name": "SHAKE&BAKE 3F", "address": "〒411-0855 静岡県三島市本町6-6 グリッドビル 3階",
          "address_en": "3rd floor, Grid Building, 6-6 Honcho, Mishima, Shizuoka 411-0855, Japan"}
@@ -904,7 +915,9 @@ def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(ROOT / "assets", OUT / "assets")
-    urls = ["/", "/en/", "/about/", "/en/about/", "/events/", "/en/events/"]
+    urls = [("/", INDEX_LASTMOD), ("/en/", INDEX_LASTMOD),
+            ("/about/", ARCHIVE_LASTMOD), ("/en/about/", ARCHIVE_LASTMOD),
+            ("/events/", INDEX_LASTMOD), ("/en/events/", INDEX_LASTMOD)]
     write("index.html", home_page("ja"))
     write("en/index.html", home_page("en"))
     write("about/index.html", about_page("ja"))
@@ -914,7 +927,8 @@ def main():
     for e in events:
         write(f"events/{e['date']}/index.html", event_page(e, "ja"))
         write(f"en/events/{e['date']}/index.html", event_page(e, "en"))
-        urls += [f"/events/{e['date']}/", f"/en/events/{e['date']}/"]
+        urls += [(f"/events/{e['date']}/", e.get("page_updated", ARCHIVE_LASTMOD)),
+                 (f"/en/events/{e['date']}/", e.get("page_updated", ARCHIVE_LASTMOD))]
     write("404.html", page(
         "ja", "/404.html", "404 | CONCRETE RESORT", "ページが見つかりません。",
         page_intro("404", "ページが見つかりません。")
@@ -924,10 +938,11 @@ def main():
     sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
                'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n')
-    for u in urls:
+    for u, lastmod in urls:
         ja_url = u[3:] if u.startswith("/en/") else u
         en_url = u if u.startswith("/en/") else "/en" + u
         sitemap += (f"<url><loc>{BASE}{u}</loc>"
+                    f"<lastmod>{lastmod}</lastmod>"
                     f'<xhtml:link rel="alternate" hreflang="ja" href="{BASE}{ja_url}"/>'
                     f'<xhtml:link rel="alternate" hreflang="en" href="{BASE}{en_url}"/>'
                     f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASE}{ja_url}"/>'

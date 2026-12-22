@@ -19,7 +19,7 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 
 ## ページ構成
 
-- `/` トップ（次回開催＝未来回があればそれ、なければ基本ルール表示／概要・基本情報／直近アーカイブ／FAQ。ヘッダーナビはHome・About・Archive・FAQ（トップ内アンカー））
+- `/` トップ（次回開催＝未来回があればそれ、なければ日本時間で当日を含む直近の第3日曜日を「予定」として表示／概要・基本情報／直近アーカイブ／FAQ。ヘッダーナビはHome・About・Archive・FAQ（トップ内アンカー））
 - `/about/` CONCRETE RESORTとは（沿革2024年11月開始／ホスト／会場アクセス／楽しみ方）
 - `/events/` 全開催回アーカイブ（新しい順）
 - `/events/YYYY-MM-DD/` 各回（MusicEvent構造化データ、offersはその回の `price` を反映し料金不明の回では省略、location、organizer、performer。末尾に前の回／次の回・アーカイブへのリンク。パンくずは画面表示とBreadcrumbListで一致）
@@ -57,6 +57,10 @@ Bing等の参加検索エンジンへ、追加・変更・削除されたURLだ�
 python3 scripts/generate.py
 python3 scripts/validate.py
 ```
+
+## 開催日が過ぎたときの自動更新
+
+毎日 00:17 JST に GitHub Actions（Refresh public event dates）が最新の main で日英サイトを再生成・検証します。投稿がなくても、開催日を過ぎた確定回はアーカイブへ移ります。次の確定回がなければ毎月第3日曜を「予定」と表示し、開催回を作成したり、時間・出演・料金を確定させたりはしません。仮の日は実績、MusicEvent、sitemapに入りません。正式な告知が入ればそちらを優先します。公開ファイルに差分がある場合だけ通常の main push → Pages デプロイが走ります。スケジュール開始はGitHub側で遅れることがあります。
 
 ## トップのInstagram画像
 

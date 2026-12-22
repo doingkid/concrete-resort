@@ -280,7 +280,29 @@ def event_jsonld(e, lang):
 # Images are base64-embedded SVG text files because the GitHub connector's
 # snapshot-push only accepts UTF-8 text, not binary WebP.
 # Editions without a flyer field simply render without artwork.
-TODAY = datetime.now(timezone(timedelta(hours=9))).date()
+JST = timezone(timedelta(hours=9))
+
+def jst_date(instant):
+    """Use one Japanese calendar date for the entire static build."""
+    return instant.astimezone(JST).date()
+
+TODAY = jst_date(datetime.now(timezone.utc))
+
+def next_regular_date(today):
+    """Third Sunday on or after today; this is a plan, not a confirmed edition."""
+    first = today.replace(day=1)
+    third = first + timedelta(days=(6 - first.weekday()) % 7 + 14)
+    if third >= today:
+        return third
+    first = (first + timedelta(days=32)).replace(day=1)
+    return first + timedelta(days=(6 - first.weekday()) % 7 + 14)
+
+def planned_date_label(lang):
+    d = next_regular_date(TODAY)
+    label = (f"{d.year}年{d.month}月{d.day}日（日）予定" if lang == "ja"
+             else f"{d.day} {d:%B %Y} (tentative)")
+    return f'<time datetime="{d.isoformat()}">{label}</time>'
+
 
 
 def translated(lang, ja, en):
@@ -474,8 +496,8 @@ def next_section(lang, upcoming):
         description = f'{disp_time(upcoming)} · SHAKE&amp;BAKE 3F'
         call = action(issue_path(upcoming, lang), translated(lang, "開催詳細", "Event details"))
     else:
-        date_display = translated(lang, "次回は決まり次第、Instagramでお知らせします", "Next date TBA — check Instagram")
-        description = translated(lang, "いつもは第3日曜 15:00–21:00", "Usually the third Sunday, 15:00–21:00")
+        date_display = planned_date_label(lang)
+        description = translated(lang, "通常は毎月第3日曜。正式な告知はInstagramで。", "Usually the third Sunday. Check Instagram for confirmation.")
         call = action(IG, "Instagram")
     return f"""<section class="next-slot" aria-labelledby="next-heading">
 <h2 id="next-heading" class="label">{label}</h2>
@@ -701,7 +723,7 @@ def home_page(lang):
 <p class="label hero-place">Mishima, Shizuoka · SHAKE&amp;BAKE 3F</p>
 <h1 class="wordmark" lang="en">CONCRETE <span>RESORT</span></h1>
 <p class="tagline">{tagline}</p>
-<p class="admission" lang="en">{esc(admission_label(upcoming)) if upcoming else "Entrance Free / Donation Welcome"}</p>
+<p class="admission" lang="{'en' if upcoming else lang}">{esc(admission_label(upcoming)) if upcoming else translated(lang, "通常は入場無料。料金は各回の告知で。", "Usually free entry; see each announcement.")}</p>
 </div>
 {next_section(lang, upcoming)}
 {hero}
@@ -738,6 +760,8 @@ def events_index(lang):
     group = ""
     if upcoming:
         group = heading("Upcoming", translated(lang, "今後の開催", "Upcoming dates")) + archive_rows(upcoming, lang)
+    else:
+        group = next_section(lang, None)
     years = sorted({e["date"][:4] for e in past}, reverse=True)
     for year in years:
         group += f'<section class="year"><h2>{year}</h2>{archive_rows([e for e in past if e["date"].startswith(year)], lang)}</section>'
@@ -1015,8 +1039,12 @@ Sitemap: {BASE}/sitemap.xml
              f"- Home: {BASE}/", f"- 開催アーカイブ: {BASE}/events/",
              f"- CONCRETE RESORTとは: {BASE}/about/", f"- FAQ: {BASE}/#faq",
              f"- English: {BASE}/en/",
-             "", "## 開催履歴", ""]
-    for e in events:
+             "", "## 次回", ""]
+    upcoming = next((e for e in reversed(events) if e["date"] >= TODAY.isoformat()), None)
+    lines.append((f"- 次回の確定告知: {upcoming['date']} ({BASE}/events/{upcoming['date']}/)" if upcoming
+                  else f"- 次回予定（未確定・通常は毎月第3日曜日）: {next_regular_date(TODAY).isoformat()}。正式な告知: {IG}"))
+    lines += ["", "## 開催履歴", ""]
+    for e in (e for e in events if e["date"] < TODAY.isoformat()):
         admission = f" 入場料¥{e['price']:,}" if e.get("price") else ""
         lines.append(f"- {e['date']} {disp_time(e)} {e.get('title','CONCRETE RESORT')} — {guests_text(e,'ja')}{admission} ({BASE}/events/{e['date']}/)")
     lines += ["", "## English", "",

@@ -723,7 +723,7 @@ def home_page(lang):
 <p class="label hero-place">Mishima, Shizuoka · SHAKE&amp;BAKE 3F</p>
 <h1 class="wordmark" lang="en">CONCRETE <span>RESORT</span></h1>
 <p class="tagline">{tagline}</p>
-<p class="admission" lang="{'en' if upcoming else lang}">{esc(admission_label(upcoming)) if upcoming else translated(lang, "通常は入場無料。料金は各回の告知で。", "Usually free entry; see each announcement.")}</p>
+<p class="admission" lang="en">{esc(admission_label(upcoming)) if upcoming else "Entrance Free / Donation Welcome"}</p>
 </div>
 {next_section(lang, upcoming)}
 {hero}

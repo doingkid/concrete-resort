@@ -75,6 +75,20 @@ def guests_text(e, lang):
     return " / ".join(parts)
 
 
+def open_decks_row(e, lang):
+    """Open-deck participants for one edition, from events.json
+    "open_deck_djs" (Instagram handles, sourced from Stories mentions and
+    the hosts' memory). The record is incomplete — people who played
+    without being mentioned are missing — so the row says so, and the
+    names deliberately stay out of structured data, meta descriptions
+    and llms.txt, where they would read as a definitive lineup."""
+    djs = e.get("open_deck_djs", [])
+    if not djs:
+        return None
+    # "and more" carries the incompleteness; no separate note (user's call).
+    return ("Open Decks", esc(" / ".join(djs) + " / and more"))
+
+
 # Admission is per edition: events.json may carry price (yen; 0 = free),
 # donation (bool) and price_note_ja/en. No price field means the admission
 # for that edition is unknown and must not be stated as free. The basic
@@ -882,6 +896,9 @@ def event_page(e, lang):
     details = visit_rows(lang, e)
     if names:
         details.insert(-1, (translated(lang, "出演", "Lineup"), esc(names)))
+    open_decks = open_decks_row(e, lang)
+    if open_decks:
+        details.insert(-1, open_decks)
     timetable = ""
     if e.get("timetable"):
         timetable = heading("Timetable", translated(lang, "タイムテーブル", "Set times"))

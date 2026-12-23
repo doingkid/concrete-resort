@@ -189,7 +189,16 @@
    ],
    "open_decks": true,
    "price": 0,
-   "start": "22:00"
+   "start": "22:00",
+   "open_deck_djs": [
+    "@shuuuun.s.k",
+    "@djchao1982",
+    "@shige1933",
+    "@imuhaq5864",
+    "@fractal_greennuts",
+    "@tana2241",
+    "@_kawaxxx_"
+   ]
   },
   {
    "confidence": "flyer+caption",
@@ -304,7 +313,12 @@
    ],
    "open_decks": true,
    "price": 0,
-   "start": "15:00"
+   "start": "15:00",
+   "open_deck_djs": [
+    "@jah_kitchen",
+    "@djchao1982",
+    "@_kawaxxx_"
+   ]
   },
   {
    "confidence": "flyer+caption",
@@ -321,7 +335,13 @@
    ],
    "open_decks": true,
    "price": 0,
-   "start": "15:00"
+   "start": "15:00",
+   "open_deck_djs": [
+    "@mako_to_macop",
+    "@syun_taro93",
+    "@jah_kitchen",
+    "@fractal_greennuts"
+   ]
   },
   {
    "confidence": "flyer+caption",
@@ -337,7 +357,11 @@
    ],
    "open_decks": true,
    "price": 0,
-   "start": "15:00"
+   "start": "15:00",
+   "open_deck_djs": [
+    "@djchao1982",
+    "@boooooyaka_sha"
+   ]
   },
   {
    "confidence": "flyer+caption",
@@ -357,7 +381,10 @@
    "note_ja": "三嶋大祭りの夜に開催",
    "open_decks": true,
    "price": 0,
-   "start": "21:30"
+   "start": "21:30",
+   "open_deck_djs": [
+    "@hiphophooray0801"
+   ]
   },
   {
    "confidence": "flyer+caption",
@@ -389,7 +416,13 @@
    ],
    "open_decks": true,
    "price": 0,
-   "start": "15:00"
+   "start": "15:00",
+   "open_deck_djs": [
+    "@shuuuun.s.k",
+    "@boooooyaka_sha",
+    "@syun_taro93",
+    "@june.18_sk"
+   ]
   },
   {
    "confidence": "flyer+caption",
@@ -467,7 +500,12 @@
    "flyer": "assets/flyers/2026-12-20.svg",
    "flyer_width": 800,
    "flyer_height": 981,
-   "page_updated": "2026-12-16"
+   "page_updated": "2026-12-16",
+   "open_deck_djs": [
+    "@wallymimo",
+    "@boooooyaka_sha",
+    "@fractal_greennuts"
+   ]
   }
  ],
  "unconfirmed": [

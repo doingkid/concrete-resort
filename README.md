@@ -5,7 +5,7 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 
 ## 構成
 
-- `data/events.json` — 開催回データ（日付・時間・ゲスト・Instagram URL・抽出確度・料金）。料金は任意フィールド `price`（円、無料=0）/ `donation`（ドネーション歓迎の明記）/ `price_note_ja`・`price_note_en`（補足）で持つ。`price` が無い回は料金不明として扱い、無料と断定しない。オープンデッキ回の参加DJは任意フィールド `open_deck_djs`（Instagramハンドルの配列）で持ち、各回ページに「Open Decks」行として末尾「and more」付きで表示する（記録は網羅でないため。構造化データ・メタ・llms.txtには入れない）。未確定回は `unconfirmed` に分離し公開しない
+- `data/events.json` — 開催回データ（日付・時間・ゲスト・Instagram URL・抽出確度・料金）。料金は任意フィールド `price`（円、無料=0）/ `donation`（ドネーション歓迎の明記）/ `price_note_ja`・`price_note_en`（補足）で持つ。`price` が無い回は料金不明として扱い、無料と断定しない。オープンデッキ回の参加DJは任意フィールド `open_deck_djs`（Instagramハンドルの配列）で持ち、各回ページに「Open Decks出演」行（英語版は「Open Decks」）として末尾「and more」付きで表示する（記録は網羅でないため。構造化データ・メタ・llms.txtには入れない）。未確定回は `unconfirmed` に分離し公開しない
 - `data/brand.json` — ブランドの音楽性・イベントスタイルの一元管理（代表キーワード・日英説明文）。生成時にAbout/トップ本文・メタ・JSON-LD・llms.txtへ反映。音楽性はブランド全体の傾向で、各開催回で全ジャンルがプレイされる意味ではない
 - `site.config.json` — ベースURL設定。実URL `https://concrete-resort.pages.dev`（canonical / sitemap / OGP / JSON-LD / 内部リンクはすべてここから生成）
 - `scripts/generate.py` — 静的HTML生成（トップ / about / events一覧 / 各回 / 英語版ミラー / sitemap.xml / robots.txt / llms.txt）

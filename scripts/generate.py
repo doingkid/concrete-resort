@@ -86,7 +86,8 @@ def open_decks_row(e, lang):
     if not djs:
         return None
     # "and more" carries the incompleteness; no separate note (user's call).
-    return ("Open Decks", esc(" / ".join(djs) + " / and more"))
+    label = "Open Decks出演" if lang == "ja" else "Open Decks"
+    return (label, esc(" / ".join(djs) + " / and more"))
 
 
 # Admission is per edition: events.json may carry price (yen; 0 = free),

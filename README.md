@@ -16,7 +16,7 @@ ChatGPT / Gemini / Perplexity / Google 等のAI・検索推薦で発見されや
 - `assets/` — 共通CSS、ローカルフォント、フライヤー。生成時に `docs/assets/` へコピー
 - `docs/` — 生成物（Cloudflare Pagesのbuild出力ディレクトリ）
 - `docs/_headers` — セキュリティヘッダ（HSTS/CSP等）。`generate.py` が生成するので手編集しない
-- ファビコン — `assets/favicon.svg`（512px PNGをbase64埋め込みしたSVG、ロゴの「c」切り抜き・緑背景）が正本。Google検索はSVGファビコン非対応のため、`generate.py` が埋め込みPNGをデコードして `docs/favicon.png` と `docs/apple-touch-icon.png` を書き出す。バイナリPNGはsnapshot pushで運べないため、初回はGitHub Actions再生成（scripts/assets変更時のpushでも起動）がdocs/へコミットする
+- ファビコン — `assets/favicon.svg`（512px PNGをbase64埋め込みしたSVG、ロゴの「c」切り抜き・緑背景）が正本。Google検索はSVGファビコン非対応のため、`generate.py` が埋め込みPNGをデコードして `docs/favicon.png` と `docs/apple-touch-icon.png` を書き出す。バイナリPNGはsnapshot pushで運べないため、初回はGitHub Actions再生成（毎日00:17 JST、または手動workflow_dispatch）がdocs/へコミットする
 
 ## ページ構成
 

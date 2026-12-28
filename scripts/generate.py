@@ -228,6 +228,11 @@ def venue_node(lang):
         "@type": "Place", "@id": VENUE_ID,
         "name": "SHAKE&BAKE",
         "alternateName": ["シェイクアンドベイク", "SHAKE AND BAKE", "SHAKE&BAKE 3F"],
+        "description": translated(
+            lang,
+            "CONCRETE RESORTのイベント会場はグリッドビル3階です。お店は同じ建物の4階です。",
+            "The CONCRETE RESORT event space is on the third floor of the Grid Building. The restaurant is on the fourth floor of the same building.",
+        ),
         "sameAs": [VENUE_IG],
         "address": {"@type": "PostalAddress", "postalCode": "411-0855",
                     "addressRegion": "静岡県", "addressLocality": "三島市",
@@ -610,8 +615,8 @@ def venue_map(lang):
         "api": 1, "destination": "SHAKE AND BAKE, Mishima, Shizuoka",
         "destination_place_id": "ChIJH-Q37UaRGWARyuyiJfFJ42c", "travelmode": "walking",
     })
-    caption = translated(lang, "三島広小路駅から徒歩約4分。会場はグリッドビルの3階です。",
-                         "About a four-minute walk from Mishima-Hirokoji Station. The event is on the third floor of the Grid Building.")
+    caption = translated(lang, "三島広小路駅から徒歩約4分。お店はグリッドビルの4階、イベント会場は3階です。",
+                         "About a four-minute walk from Mishima-Hirokoji Station. The restaurant is on the fourth floor of the Grid Building; the event space is on the third floor.")
     title = translated(lang, "SHAKE&BAKE 3F 周辺の地図", "Map of the area around SHAKE&BAKE 3F")
     directions = translated(lang, "地図アプリで徒歩ルートを開く", "Open walking directions")
     credit = translated(lang, "国土地理院の淡色地図を加工", "Adapted from the GSI pale map")
@@ -935,14 +940,14 @@ def home_faq(lang):
         return [
             ("CONCRETE RESORTはいつ開催されますか？", "いつもは第3日曜日の15:00–21:00です。特別回や変更があるときはInstagram（@concrete_resort）でお知らせします。"),
             ("予約は必要ですか？料金はいくらですか？", "予約はいりません。基本は入場無料で、ドネーション歓迎。回によって有料のときは、Instagramでお知らせします。ドリンクはその都度払いです。"),
-            ("会場はどこですか？", "シェイクアンドベイク（SHAKE&BAKE）の3階です。静岡県三島市本町6-6、グリッドビル3階。三島広小路駅から歩いて4分くらいです。"),
+            ("会場はどこですか？", "シェイクアンドベイク（SHAKE&BAKE）の3階です。お店は同じグリッドビルの4階で、イベント会場は3階です。静岡県三島市本町6-6、グリッドビル3階。三島広小路駅から歩いて4分くらいです。"),
             ("一人でも行けますか？", "もちろん。ソファに座って一杯、くらいの感じなので、一人でふらっと寄ってもらえたら嬉しいです。"),
             ("DJとして参加できますか？", "オープンデッキの回は、場の雰囲気に合いそうなら、来た人がその場でDJできます。レコードでもPCでも持ち込んで、何かかけてください。"),
         ]
     return [
         ("When is CONCRETE RESORT held?", "Usually the third Sunday of the month, 15:00–21:00. Special editions and changes are announced on Instagram (@concrete_resort)."),
         ("Do I need a reservation? How much does it cost?", "No reservation needed. Entry is usually free, donations welcome; when an edition is paid, we announce it on Instagram. Drinks are pay-as-you-go."),
-        ("Where is the venue?", "SHAKE&BAKE, on the 3rd floor of the Grid Building, 6-6 Honcho, Mishima, Shizuoka. About a 4-minute walk from Mishima-Hirokoji Station (Izuhakone Railway Sunzu Line)."),
+        ("Where is the venue?", "SHAKE&BAKE, on the 3rd floor of the Grid Building, 6-6 Honcho, Mishima, Shizuoka. The restaurant is on the 4th floor of the same building; the event space is on the 3rd floor. About a 4-minute walk from Mishima-Hirokoji Station (Izuhakone Railway Sunzu Line)."),
         ("Can I come alone?", "Of course. Grab a seat on the sofa and a drink — plenty of people come on their own."),
         ("Can I DJ?", "On open-decks dates, anyone who shows up can play, as long as it fits the mood of the room — just bring records or a laptop."),
     ]
@@ -1049,7 +1054,7 @@ Sitemap: {BASE}/sitemap.xml
              "- 毎回全部かかるわけではありません。その日のセレクター次第です。各回の出演者・内容は開催アーカイブを参照してください。",
              "", "## 基本情報", "",
              "- 開催: 原則毎月第3日曜日 15:00–21:00（特別回・変更はInstagramで告知）",
-             "- 会場: SHAKE&BAKE（シェイクアンドベイク）、グリッドビルの3階、〒411-0855 静岡県三島市本町6-6 グリッドビル 3階",
+             "- 会場: SHAKE&BAKE（シェイクアンドベイク）、グリッドビルの3階、〒411-0855 静岡県三島市本町6-6 グリッドビル 3階。お店は同じ建物の4階で、イベント会場は3階です",
              "- アクセス: 伊豆箱根鉄道駿豆線・三島広小路駅から徒歩約4分",
              "- 料金: 基本はエントランスフリー／ドネーション歓迎（Entrance Free / Donation Welcome）。回によって有料のときがあり、その場合はフライヤー・Instagramで告知。キャッシュオン",
              "- 予約: 不要", "- ホスト: Nakkason、Noby", "- 開始: 2024年11月",
@@ -1066,7 +1071,7 @@ Sitemap: {BASE}/sitemap.xml
         admission = f" 入場料¥{e['price']:,}" if e.get("price") else ""
         lines.append(f"- {e['date']} {disp_time(e)} {e.get('title','CONCRETE RESORT')} — {guests_text(e,'ja')}{admission} ({BASE}/events/{e['date']}/)")
     lines += ["", "## English", "",
-              "CONCRETE RESORT is a monthly DJ event in Mishima, Shizuoka, Japan, on the third floor of SHAKE&BAKE (Grid Building, 6-6 Honcho, Mishima). Usually the third Sunday of the month, 15:00–21:00. Sunday afternoon, music and drinks on the sofa. No reservation needed; entry is usually free with donations welcome, though some editions are paid (announced on the flyer/Instagram). Pay-as-you-go drinks. Hosted by Nakkason and Noby since November 2024.",
+              "CONCRETE RESORT is a monthly DJ event in Mishima, Shizuoka, Japan, on the third floor of SHAKE&BAKE (Grid Building, 6-6 Honcho, Mishima). The restaurant is on the fourth floor of the same building; the event space is on the third floor. Usually the third Sunday of the month, 15:00–21:00. Sunday afternoon, music and drinks on the sofa. No reservation needed; entry is usually free with donations welcome, though some editions are paid (announced on the flyer/Instagram). Pay-as-you-go drinks. Hosted by Nakkason and Noby since November 2024.",
               "Style: " + ", ".join(BRAND["style_keywords"]) + ". Representative sounds: " + ", ".join(BRAND["music_keywords"]) + ". These describe the brand overall — not every genre plays at every edition; it depends on who's selecting that day.",
               f"Archive: {BASE}/en/events/", ""]
     write("llms.txt", "\n".join(lines))

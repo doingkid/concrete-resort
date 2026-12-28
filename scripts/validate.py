@@ -161,6 +161,10 @@ for rel, needle in [("index.html", "回によって有料"), ("en/index.html", "
         errors.append(f"paid-edition exception wording missing in {rel}")
 if "回によって有料" not in llms or "some editions are paid" not in llms:
     errors.append("paid-edition exception wording missing in llms.txt")
+# Venue floor distinction: restaurant 4F, event space 3F (external listings
+# show 4F, which otherwise reads as the event floor).
+if "お店は同じ建物の4階で、イベント会場は3階" not in llms:
+    errors.append("venue floor distinction missing in llms.txt")
 for rel in ["about/index.html", "en/about/index.html"]:
     text = (OUT / rel).read_text(encoding="utf-8") if (OUT / rel).exists() else ""
     para = brand["music_paragraph_ja" if rel == "about/index.html" else "music_paragraph_en"]

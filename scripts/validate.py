@@ -17,7 +17,8 @@ PREFIX = urlparse(BASE).path.rstrip("/")
 errors = []
 
 for f in ["index.html", "en/index.html", "about/index.html", "en/about/index.html",
-          "events/index.html", "en/events/index.html", "sitemap.xml", "robots.txt", "llms.txt", "404.html", ".nojekyll", "_headers"]:
+          "events/index.html", "en/events/index.html", "sitemap.xml", "robots.txt", "llms.txt", "404.html", ".nojekyll", "_headers",
+          "favicon.png", "apple-touch-icon.png"]:
     if not (OUT / f).exists():
         errors.append(f"missing: {f}")
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """CONCRETE RESORT static site generator. Python stdlib only, no dependencies.
 Reads data/events.json + site.config.json, writes docs/ (GitHub Pages source)."""
+import base64
 import hashlib
 import html
 import json
@@ -491,6 +492,8 @@ def page(lang, path, title, desc, body, jsonld=None, og_image=None,
 <meta property="og:url" content="{BASE}{path}">
 <meta property="og:locale" content="{'ja_JP' if lang == 'ja' else 'en_US'}">
 {og_img}
+<link rel="icon" href="{PREFIX}/favicon.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="{PREFIX}/apple-touch-icon.png">
 <link rel="icon" href="{PREFIX}/assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="{PREFIX}/assets/barlow-condensed-bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{PREFIX}/assets/site.css">
@@ -962,6 +965,13 @@ def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(ROOT / "assets", OUT / "assets")
+    # Favicon PNGs: Google Search does not accept SVG favicons, so decode the
+    # PNG embedded in assets/favicon.svg (base64, like the flyer SVGs, because
+    # the GitHub snapshot push is text-only) and write real PNG files.
+    _svg = (ROOT / "assets" / "favicon.svg").read_text(encoding="utf-8")
+    _png = base64.b64decode(re.search(r"data:image/png;base64,([A-Za-z0-9+/=]+)", _svg).group(1))
+    (OUT / "favicon.png").write_bytes(_png)
+    (OUT / "apple-touch-icon.png").write_bytes(_png)
     urls = [("/", INDEX_LASTMOD), ("/en/", INDEX_LASTMOD),
             ("/about/", ARCHIVE_LASTMOD), ("/en/about/", ARCHIVE_LASTMOD),
             ("/events/", INDEX_LASTMOD), ("/en/events/", INDEX_LASTMOD)]
